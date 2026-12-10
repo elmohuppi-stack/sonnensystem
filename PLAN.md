@@ -1,0 +1,293 @@
+# Plan: Sonnensystem 2.0
+
+Stand: 10.12.2026
+
+## Ziel
+
+Eine 3D-Simulation, die gut aussieht **und** stimmt: Die Planeten stehen zu
+jedem Datum an ihrer echten Position, man kann das System frei erkunden, und es
+gibt Modi zum Lernen und Spielen. Sie läuft im Browser auf Laptop, Tablet und
+Handy und funktioniert auch offline.
+
+Jede Phase endet mit einer lauffähigen App. Man kann also nach jeder Phase
+aufhören oder die Reihenfolge ändern.
+
+---
+
+## 1. Prüfung der aktuellen Implementierung
+
+| Bereich | Befund | Folge |
+| --- | --- | --- |
+| Rendering | Canvas 2D, Planeten sind Kreise mit Farbverlauf | Es gibt kein 3D, kein Licht, keine Texturen und keine Kamera. Jede Erweiterung müsste man von Grund auf selbst bauen. **Wird ersetzt.** |
+| Zeitmodell | Pro Frame `angle += speed` | Hängt von der Bildrate ab, kennt kein Datum, keine echten Positionen und kein Zurückspulen. **Wird ersetzt.** |
+| Daten | Werte als Text im Code (`'57,9 Mio. km'`), Geschwindigkeiten frei gewählt | Damit lässt sich nicht rechnen, und es gibt keine Quelle. **Werden Zahlen mit Einheit in eigener Datei.** |
+| React-Einbindung | Der Animations-Effect hängt von `hoveredPlanet` ab | Die Schleife startet bei jedem Hover neu. |
+| Darstellung | Bahnradien in festen Pixeln, `devicePixelRatio` fehlt | Auf kleinen Bildschirmen fehlen Planeten, auf Retina ist das Bild unscharf. |
+| Bedienung | Auf dem Handy keine Liste, keine Tastaturbedienung, fehlende ARIA-Labels | Kaum nutzbar ohne Maus. |
+| Projekt | Reste der Vorlage, 9 ungenutzte Pakete, kein Lint, keine Tests | Erschwert jeden weiteren Schritt. |
+
+**Was bleibt:** React, TypeScript, Vite und Tailwind für die Oberfläche, die
+deutschen Texte und die Aufteilung der Oberfläche (Infofeld rechts, Liste links,
+Steuerung unten).
+
+**Fazit:** Die Oberfläche ist brauchbar. Den Simulationskern und das Rendering
+bauen wir neu. Den Canvas-Code schrittweise umzubauen lohnt sich nicht, weil
+davon am Ende nichts übrig bliebe.
+
+---
+
+## 2. Technikentscheidung
+
+### Anforderungen
+
+1. Echtes 3D mit Licht, Schatten, Texturen, eigenen Shadern und Nachbearbeitung
+   (Bloom für die Sonne)
+2. Ein riesiger Größenbereich: von der Mondbahn (384.000 km) bis zum
+   Kuipergürtel (rund 7 Mrd. km)
+3. Tausende Objekte (Asteroiden) bei flüssiger Darstellung
+4. Astronomisch korrekte Positionen für beliebige Daten und Suche nach
+   Ereignissen (Finsternisse, Konjunktionen)
+5. Eine React-Oberfläche neben der Szene (Panels, Regler, Listen)
+6. Statisch auslieferbar, offline nutzbar, auf dem Handy brauchbar
+
+### Rendering: Three.js mit React Three Fiber
+
+| Option | Bewertung |
+| --- | --- |
+| Canvas 2D (heute) | Erfüllt die Anforderungen 1 bis 3 nicht. Ausgeschieden. |
+| Three.js direkt | Volle Kontrolle, aber man braucht viel Code, um die Szene von Hand mit dem React-Zustand zu verbinden. |
+| **React Three Fiber + drei + postprocessing** | Ist Three.js, nur deklarativ als React-Komponenten. Kostet zur Laufzeit nichts extra, weil `useFrame` direkt auf die Three-Objekte schreibt. drei bringt fertige Bausteine mit: `CameraControls` für Kameraflüge, `Stars`, `Instances`, `PerformanceMonitor`, `StatsGl`. Gleiches Ökosystem wie zustand. **Gewählt.** |
+| Babylon.js | Starke, vollständige Engine. Sie ist aber schwerer, die React-Anbindung ist weniger verbreitet, und Funktionen wie Physik oder Editor brauchen wir nicht. |
+| Reines WebGPU / TSL | Die Zukunft, aber die R3F-Version mit WebGPU als Standard (v10) ist erst seit 05.12.2026 in Beta, und `postprocessing` kann nur WebGL. **Später** (siehe unten). |
+| Unity oder Godot mit Web-Export | Große Downloads, schwache Integration mit HTML-Oberflächen, schlecht für Mobilgeräte. Ausgeschieden. |
+
+**WebGL2 jetzt, WebGPU später:** Wir starten mit dem `WebGLRenderer`. Sobald
+R3F 10 stabil ist, betrifft der Umstieg nur die Einrichtung der Canvas und die
+Nachbearbeitung. Die Szenen-Komponenten bleiben gleich.
+
+### Astronomie: astronomy-engine
+
+| Option | Bewertung |
+| --- | --- |
+| Eigene Kepler-Bahnelemente (JPL-Näherung) | Einfach und klein, aber ohne Monde, Rotationsachsen und Ereignissuche. Für Kleinkörper trotzdem nötig (siehe unten). |
+| **astronomy-engine 2.1** | MIT-Lizenz, keine Abhängigkeiten, rund 135 KB minifiziert, Genauigkeit laut Projekt ±1 Bogenminute. Bringt fertig mit: `HelioVector` (alle Planeten, Pluto, Mond), `JupiterMoons`, `RotationAxis` (Achsneigung und Drehwinkel nach IAU 2015), `SearchLunarEclipse`, `SearchGlobalSolarEclipse`, `SearchTransit`, `SearchRelativeLongitude` (Konjunktionen), `Constellation`, `LagrangePoint`, `GravitySimulator` (Kleinkörper unter dem Einfluss von Sonne und Planeten). **Gewählt.** |
+| JPL Horizons (Online-API) | Die genauesten Daten, aber online, mit Anfragelimit und ohne Offline-Betrieb. **Nur in einem Build-Skript**, um Bahnelemente für Kometen und Asteroiden einmalig zu holen. |
+
+**Risiko:** Das letzte Release von astronomy-engine ist von Dezember 2023. Die
+Bibliothek rechnet aber nur und nutzt keine Browser-APIs, das Risiko ist also
+gering. Wir kapseln sie trotzdem in `src/sim/ephemeris.ts`, damit sie sich
+austauschen lässt.
+
+**Was fehlt:** Monde von Mars, Saturn, Uranus und Neptun. Sie bekommen
+vereinfachte Kreisbahnen mit echter Umlaufzeit und echtem Abstand. Kometen und
+Asteroiden rechnen wir aus Bahnelementen mit dem Zweikörperproblem
+(`src/sim/kepler.ts`).
+
+### Weitere Bausteine
+
+Versionen: Stand 10.12.2026.
+
+| Zweck | Wahl | Version | Warum |
+| --- | --- | --- | --- |
+| Oberfläche | React | 19.3 | R3F 9 verlangt `react >=19 <19.4`. React wird deshalb auf `~19.3` festgelegt. |
+| Build | Vite + `@vitejs/plugin-react` | 8.4 / 6.3 | Baut mit Rolldown, schnell. Braucht Node `^20.19` oder `>=22.12`. |
+| Sprache | TypeScript | 7.0 | Der native Compiler macht die Typprüfung deutlich schneller. Gibt es Probleme mit Werkzeugen, gehen wir auf 6.0 zurück. |
+| Styling | Tailwind CSS | 4.3 | Ist schon im Projekt. |
+| 3D | three, @react-three/fiber, @react-three/drei, @react-three/postprocessing | 0.187 / 9.8 / 10.7 / 3.2 | Siehe oben. |
+| Zustand | zustand | 5.1 | Gleiches Ökosystem wie R3F. `useFrame` liest per `getState()`, ohne dass React neu rendert. |
+| Astronomie | astronomy-engine | 2.1.19 | Siehe oben. |
+| Icons | lucide-react | aktuell | Ersetzt Inline-SVGs und Emojis. |
+| Tests | Vitest | 5.1 | Nutzt die Vite-Konfiguration mit. |
+| Lint + Format | Biome | 2.6 | Ein Werkzeug statt ESLint und Prettier. |
+| Offline | vite-plugin-pwa | 2.0 | Service Worker und Manifest. |
+| Debug | leva, drei `StatsGl` | – | Regler für Shader-Parameter und eine FPS-Anzeige, beides nur im Entwicklungsmodus. |
+| Ton | Web Audio API, drei `PositionalAudio` | – | Braucht keine eigene Bibliothek. |
+| n-Körper-Sandkasten | Eigener Leapfrog-Integrator im Web Worker | – | Physik-Engines wie Rapier sind für Kollisionen und starre Körper gebaut, nicht für Gravitation zwischen vielen Körpern. |
+
+**Entfernt werden:** `@dnd-kit/*`, `@supabase/supabase-js`, `canvas-confetti`,
+`date-fns` (wird durch `Intl.DateTimeFormat` ersetzt), `framer-motion`
+(Oberfläche per CSS, Kamera per `CameraControls`), `react-router-dom` (es gibt
+nur eine Ansicht, der Zustand steht direkt in den URL-Parametern), `recharts`,
+`uuid` (wird durch `crypto.randomUUID()` ersetzt).
+
+**Bewusst nicht:** Backend, Benutzerkonten, Router, Game-Engine.
+
+### Architektur
+
+```
+src/
+  data/
+    bodies.ts        Physikalische Daten und Texte je Körper, mit Quelle
+    smallBodies.json Bahnelemente von Kometen und Asteroiden (per Skript aus JPL)
+  sim/               Reines TypeScript, ohne React und Three, vollständig getestet
+    clock.ts         Simulationszeit, Zeitfaktor (auch rückwärts), „Jetzt“
+    ephemeris.ts     Kapselt astronomy-engine
+    kepler.ts        Positionen aus Bahnelementen
+    scale.ts         Umrechnung von km in Szeneneinheiten je Maßstabsmodus
+    orbits.ts        Bahnlinien als Punktfolgen
+    events.ts        Finsternisse, Konjunktionen, Planetenparaden
+    nbody/           Sandkasten-Integrator (läuft im Worker)
+  scene/             R3F-Komponenten
+    SolarSystem.tsx, Sun.tsx, Planet.tsx, Rings.tsx, Orbit.tsx,
+    Moon.tsx, AsteroidBelt.tsx, Comet.tsx, Starfield.tsx, CameraRig.tsx
+    shaders/         Erde Tag/Nacht, Atmosphäre, Sonnenoberfläche
+  ui/                React + Tailwind
+    InfoPanel.tsx, BodyList.tsx, TimeControls.tsx, ScaleSwitch.tsx, …
+  store.ts           zustand: Auswahl, Zeit, Zeitfaktor, Maßstab, Qualität
+  App.tsx
+public/textures/     2k als Standard, 8k wird bei Bedarf nachgeladen
+scripts/             Datenabruf (JPL), Texturen verkleinern
+```
+
+**Grundregeln**
+
+1. **Pro Frame kein React-State.** Positionen werden in `useFrame` direkt auf
+   die Three-Objekte geschrieben. React rendert nur, wenn sich in der
+   Oberfläche etwas ändert.
+2. **`sim/` kennt weder React noch Three.** So ist der Code testbar und läuft
+   auch im Worker.
+3. **Eine Uhr für alles.** Positionen werden aus der Simulationszeit berechnet
+   und nicht als Winkel aufaddiert. Damit funktionieren Sprünge und
+   Rückwärtslauf, und die Bildrate spielt keine Rolle.
+4. **Einheiten:** Intern rechnen wir mit km und Julianischem Datum. In
+   Szeneneinheiten umgerechnet wird nur in `scale.ts`.
+5. **Präzision bei großen Abständen:** Die Szene wird relativ zum Kameraziel
+   verschoben (floating origin), dazu kommt ein logarithmischer Tiefenpuffer.
+6. **Daten nennen ihre Quelle**, zum Beispiel das NASA Planetary Fact Sheet.
+
+---
+
+## 3. Phasen
+
+### Phase 0 – Fundament
+
+Ziel: ein sauberes Projekt auf aktuellem Stand. Die App sieht noch aus wie heute.
+
+- [ ] Vorlagenreste aus `index.html` entfernen: `lang="de"`, echter Titel, kein
+      Font Awesome, keine Sandbox-Skripte, Einstieg `main.tsx`
+- [ ] `package.json`: Namen ändern, ungenutzte Pakete entfernen, Skripte für
+      `lint`, `format`, `test` und `preview` ergänzen
+- [ ] Auf React 19.3, Vite 8, TypeScript 7 und Tailwind 4.3 aktualisieren,
+      `StrictMode` einschalten
+- [ ] Biome und Vitest einrichten
+- [ ] Ordnerstruktur wie oben anlegen und die Daten nach `src/data/bodies.ts`
+      verschieben (Zahlen mit Einheit, mit Quelle)
+- [ ] Schnellkorrekturen am 2D-Stand: Zeitbasis über Delta-Zeit,
+      Geschwindigkeit aus der Umlaufzeit berechnen, Hover per Ref,
+      `devicePixelRatio`, Bahnen skalieren
+- [ ] Erste Tests: Umlaufzeiten stehen im richtigen Verhältnis, Formatierung
+      der Zahlen
+
+**Fertig, wenn:** `build`, `typecheck`, `lint` und `test` grün sind und die App
+auf Handy und Retina-Display korrekt aussieht.
+
+### Phase 1 – 3D-Szene
+
+Ziel: die gleiche App in 3D, aber deutlich schöner.
+
+- [ ] R3F-Canvas mit `CameraControls`, Sternenhintergrund (Skybox mit
+      Milchstraße)
+- [ ] Sonne: leuchtendes Material, Punktlicht, Bloom
+- [ ] Planeten als Kugeln mit Texturen, Eigenrotation, Achsneigung
+- [ ] Saturnringe mit Transparenz-Textur
+- [ ] Bahnlinien, hervorgehoben bei Hover und Auswahl
+- [ ] Klick: Die Kamera fliegt weich zum Planeten und kreist um ihn. Escape
+      bringt sie zurück in die Übersicht
+- [ ] Infofeld, Liste und Steuerung aus der 2D-Version übernehmen. Die Liste
+      ist auch mobil sichtbar (als Leiste unten), dazu Tastaturbedienung und
+      ARIA
+- [ ] Qualitätsstufen mit `PerformanceMonitor` (automatisch weniger Effekte auf
+      schwachen Geräten)
+
+**Fertig, wenn:** 60 fps auf einem Laptop mit integrierter Grafik, flüssige
+Bedienung auf einem Mittelklasse-Handy, alle Funktionen der 2D-Version
+vorhanden.
+
+### Phase 2 – Echte Zeit, echte Bahnen
+
+Ziel: aus der Animation wird ein Werkzeug.
+
+- [ ] `clock.ts`: Simulationsdatum, Zeitfaktor von −1 Jahr/s bis +1 Jahr/s,
+      Pause, „Jetzt“-Taste, Datumswahl
+- [ ] `ephemeris.ts`: Planetenpositionen aus `HelioVector`, Rotation aus
+      `RotationAxis`
+- [ ] Elliptische Bahnlinien: Positionen über eine Umlaufzeit abtasten
+- [ ] Maßstabsmodi: **Schön** (Abstände gestaucht, Körper vergrößert),
+      **Echte Abstände**, **Echte Größen**, mit weichem Übergang
+- [ ] Pluto dazu
+- [ ] Anzeige von Datum und Tagen seit Start
+- [ ] Tests gegen Referenzwerte: Erde Anfang Januar im Perihel bei rund 0,983 AE,
+      Mars-Opposition am 16.01.2025
+
+**Fertig, wenn:** Die Positionen für ein beliebiges Datum zwischen 1900 und 2100
+auf 1 % genau mit JPL Horizons übereinstimmen.
+
+### Phase 3 – Mehr Himmelskörper
+
+- [ ] Erdmond (`GeoMoon`) mit gebundener Rotation
+- [ ] Galileische Monde (`JupiterMoons`), Titan, Triton, Phobos und Deimos
+      vereinfacht
+- [ ] Asteroidengürtel als `InstancedMesh` mit 5.000 bis 20.000 Körpern,
+      Ceres und Vesta hervorgehoben
+- [ ] Kuipergürtel, Eris, Haumea, Makemake
+- [ ] Komet Halley aus Bahnelementen. Der Schweif (Partikel oder Shader) zeigt
+      immer von der Sonne weg und wächst in Sonnennähe
+- [ ] Suche („Ganymed“) mit Kameraflug
+
+### Phase 4 – Erlebnis
+
+- [ ] Erde: Shader für Tag und Nacht mit Stadtlichtern, Wolkenschicht,
+      Atmosphärenrand
+- [ ] Sonne: Shader für die brodelnde Oberfläche, Korona
+- [ ] Schatten zwischen Saturn und seinen Ringen
+- [ ] Lichtlaufzeit: Ein Lichtstrahl läuft mit echter Geschwindigkeit von der
+      Sonne zu einem gewählten Planeten
+- [ ] Ereignisse (`events.ts`): kommende Finsternisse, Konjunktionen und
+      Planetenparaden als Liste, ein Klick springt zum Datum
+- [ ] Geführte Tour von der Sonne bis Pluto mit Texttafeln und automatischer
+      Kamera
+- [ ] Ton: Ambient-Klang, NASA-„Planetenklänge“ beim Auswählen, stummschaltbar
+
+### Phase 5 – Spielen und Lernen
+
+- [ ] **Wie alt wäre ich auf …?** und **Wie viel wiege ich auf …?**
+- [ ] **Vergleich:** zwei Körper nebeneinander in echter Größe
+- [ ] **Quiz:** Die Frage erscheint, die Antwort ist ein Klick auf den
+      richtigen Körper
+- [ ] **Gravitations-Sandkasten:** Körper mit Masse und Startgeschwindigkeit
+      hineinwerfen, Integrator im Worker, Bahnspuren
+- [ ] **Missionsspiel:** Sonde zum Mars, Startfenster und Treibstoff, Hohmann-
+      Transfer zum Sehen, Bahn mit `GravitySimulator` berechnet
+
+### Phase 6 – Teilen und Ausliefern
+
+- [ ] Zustand in der URL (`?body=saturn&date=2030-01-01&scale=real`)
+- [ ] PWA: offline nutzbar, installierbar
+- [ ] Deployment als statische Seite
+- [ ] Leistungsbudget prüfen: erster Download ohne hochaufgelöste Texturen
+      unter 3 MB, Szene sichtbar in unter 2 s
+- [ ] Barrierefreiheit prüfen: Tastatur, Screenreader-Texte für die
+      ausgewählten Körper, reduzierte Bewegung (`prefers-reduced-motion`)
+
+---
+
+## 4. Offene Entscheidungen
+
+| Frage | Optionen | Vorschlag |
+| --- | --- | --- |
+| Texturen | Solar System Scope (CC BY 4.0, mit Namensnennung, einheitlicher Stil) · NASA (meist gemeinfrei, uneinheitlich) | Solar System Scope, NASA ergänzend |
+| Hosting | GitHub Pages · Cloudflare Pages · Netlify | GitHub Pages, wenn das Repo dort liegt |
+| Sprache | Nur Deutsch · Deutsch und Englisch | Erst nur Deutsch, Texte aber gesammelt in einer Datei |
+| Zielgeräte | Handy gleichwertig · Handy eingeschränkt | Gleichwertig, aber mit Qualitätsstufen |
+| Projektlizenz | MIT · keine | Selbst entscheiden |
+
+## 5. Risiken
+
+| Risiko | Gegenmaßnahme |
+| --- | --- |
+| Leistung auf dem Handy (Shader, Partikel, große Texturen) | Qualitätsstufen, `PerformanceMonitor`, 2k-Texturen als Standard |
+| Rechenungenauigkeit bei großen Abständen | Floating origin und logarithmischer Tiefenpuffer ab Phase 1 |
+| astronomy-engine wird nicht mehr gepflegt | Gekapselt in `ephemeris.ts`, Ergebnisse durch Tests abgesichert |
+| R3F 9 bindet React an `<19.4` | React auf `~19.3` festlegen, zusammen mit R3F aktualisieren |
+| TypeScript 7 ist neu | Nur für die Typprüfung genutzt, zur Not zurück auf 6.0 |
+| Der Umfang wächst | Jede Phase ist für sich lieferbar, die Phasen 4 und 5 sind frei kombinierbar |
