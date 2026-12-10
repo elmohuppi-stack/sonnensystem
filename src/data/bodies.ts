@@ -58,6 +58,11 @@ export interface BodyDisplay {
   texture?: string;
   /** Nur nötig, wenn die Textur nicht von Solar System Scope stammt. */
   textureCredit?: Credit;
+  /**
+   * Farbe der Oberfläche, falls sie von `color` abweicht. `color` gilt für Liste,
+   * Infofeld und Markierung; der Kern von Halley ist fast schwarz, sein Punkt nicht.
+   */
+  surfaceColor?: string;
   ring?: RingDisplay;
   /**
    * Halbachsen relativ zum mittleren Radius: am Äquator (Länge 0° und 90°) und
@@ -71,9 +76,9 @@ export interface PlanetDisplay extends BodyDisplay {
   orbitRadius: number;
 }
 
-export type BodyKind = 'planet' | 'dwarf' | 'asteroid';
+export type BodyKind = 'planet' | 'dwarf' | 'asteroid' | 'comet';
 
-/** Ein Körper, der um die Sonne läuft: Planet, Zwergplanet oder Asteroid. */
+/** Ein Körper, der um die Sonne läuft: Planet, Zwergplanet, Asteroid oder Komet. */
 export interface HelioBody {
   id: string;
   kind: BodyKind;

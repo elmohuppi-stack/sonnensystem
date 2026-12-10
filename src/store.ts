@@ -15,6 +15,8 @@ interface SimState {
   hoveredId: string | null;
   /** `low` schaltet Bloom ab und rendert mit einfacher Pixeldichte. */
   quality: Quality;
+  /** Zählt hoch, wenn die Kamera den gewählten Körper neu ins Bild nehmen soll. */
+  focusRequest: number;
   togglePlaying: () => void;
   pause: () => void;
   setRate: (rate: number) => void;
@@ -23,6 +25,8 @@ interface SimState {
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
   setQuality: (quality: Quality) => void;
+  /** Kamera neu ausrichten, etwa nach einem Sprung im Datum. */
+  refocus: () => void;
 }
 
 export const useSim = create<SimState>()((set) => ({
@@ -33,6 +37,7 @@ export const useSim = create<SimState>()((set) => ({
   selectedId: null,
   hoveredId: null,
   quality: 'high',
+  focusRequest: 0,
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   pause: () => set({ playing: false }),
   setRate: (rate) => set({ rate }),
@@ -41,6 +46,7 @@ export const useSim = create<SimState>()((set) => ({
   select: (selectedId) => set({ selectedId }),
   hover: (hoveredId) => set({ hoveredId }),
   setQuality: (quality) => set({ quality }),
+  refocus: () => set((s) => ({ focusRequest: s.focusRequest + 1 })),
 }));
 
 /** Zeitfaktor mit Vorzeichen, 0 bei Pause. */

@@ -7,6 +7,7 @@ import { smallBodies } from '../data/smallBodies';
 import { useSim } from '../store';
 import { Belts } from './Belts';
 import { CameraRig } from './CameraRig';
+import { CometTail } from './CometTail';
 import { Effects } from './Effects';
 import { Moon } from './Moon';
 import { MoonOrbit } from './MoonOrbit';
@@ -53,6 +54,11 @@ export function SolarCanvas() {
         ))}
       </Suspense>
       <Belts />
+      {smallBodies
+        .filter((body) => body.kind === 'comet')
+        .map((body) => (
+          <CometTail key={body.id} id={body.id} />
+        ))}
       {planets.map((planet) => (
         <Orbit key={planet.id} planet={planet} />
       ))}

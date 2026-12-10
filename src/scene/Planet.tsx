@@ -98,7 +98,10 @@ export function Planet({ planet }: { planet: HelioBody }) {
         {/* Unförmige Körper wie Haumea: lange Achse am Äquator, sie dreht sich mit */}
         <mesh ref={body} scale={shape}>
           <sphereGeometry args={[1, 48, 24]} />
-          <Surface texture={planet.display.texture} color={planet.display.color} />
+          <Surface
+            texture={planet.display.texture}
+            color={planet.display.surfaceColor ?? planet.display.color}
+          />
         </mesh>
         {planet.display.ring && <Ring ring={planet.display.ring} planetRadius={1} />}
       </group>

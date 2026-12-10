@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { normalize, SEARCH_ENTRIES, searchBodies } from './bodySearch';
+
+const ids = (query: string) => searchBodies(query).map((e) => e.id);
+
+describe('Suche', () => {
+  it('normalisiert Groß- und Kleinschreibung, Akzente und ß', () => {
+    expect(normalize('  Ganymed ')).toBe('ganymed');
+    expect(normalize('José')).toBe('jose');
+    expect(normalize('Straße')).toBe('strasse');
+  });
+
+  it('findet jeden wählbaren Körper unter seinem Namen zuerst', () => {
+    for (const entry of SEARCH_ENTRIES) expect(ids(entry.name)[0], entry.name).toBe(entry.id);
+  });
+
+  it('findet Monde deutsch und englisch', () => {
+    expect(ids('Ganymed')[0]).toBe('ganymede');
+    expect(ids('ganymede')[0]).toBe('ganymede');
+    expect(ids('Callisto')[0]).toBe('callisto');
+    expect(ids('Erdmond')[0]).toBe('moon');
+  });
+
+  it('nennt den Planeten eines Monds', () => {
+    expect(searchBodies('Titan')[0]?.hint).toBe('Mond des Saturn');
+    expect(searchBodies('Mond')[0]?.hint).toBe('Mond der Erde');
+    expect(searchBodies('Halley')[0]?.hint).toBe('Komet');
+  });
+
+  it('Anfang vor Wortanfang vor Teilwort', () => {
+    // „Mars“ vor „Deimos“ und „Phobos“, die nur als Mond des Mars passen würden
+    expect(ids('ma')).toEqual(['mars', 'makemake']);
+    expect(ids('komet')).toEqual(['halley']);
+    expect(ids('rop')).toEqual(['europa']);
+  });
+
+  it('verzeiht ab vier Buchstaben einen Tippfehler', () => {
+    expect(ids('Jupter')[0]).toBe('jupiter');
+    expect(ids('Kalisto')[0]).toBe('callisto');
+    expect(ids('Satrun')[0]).toBe('saturn');
+    expect(ids('Nepun')[0]).toBe('neptune');
+    expect(ids('Eri')).toEqual(['eris']);
+  });
+
+  it('liefert nichts für leere Eingaben oder Unbekanntes', () => {
+    expect(searchBodies('   ')).toEqual([]);
+    expect(searchBodies('Tatooine')).toEqual([]);
+  });
+});

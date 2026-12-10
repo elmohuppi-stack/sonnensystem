@@ -1,15 +1,16 @@
 /**
- * Zwergplaneten und Asteroiden, die einzeln gezeigt werden: Ceres und Vesta im
- * Asteroidengürtel, Eris, Haumea und Makemake jenseits von Neptun. Pluto steht bei
- * den Planeten in bodies.ts, weil astronomy-engine ihn kennt.
+ * Zwergplaneten, Asteroiden und Kometen, die einzeln gezeigt werden: Ceres und Vesta
+ * im Asteroidengürtel, Eris, Haumea und Makemake jenseits von Neptun, dazu Komet
+ * Halley. Pluto steht bei den Planeten in bodies.ts, weil astronomy-engine ihn kennt.
  *
  * Maße, Rotation und Pol: JPL Small-Body Database, sonst wie angegeben. Die
  * Bahnelemente sind an JPL Horizons von 1600 bis 2400 angepasst
  * (scripts/fit-small-bodies.py), Epoche 2461200.5 (TDB). Abweichung gegen Horizons
  * in diesem Zeitraum: Ceres und Vesta höchstens 1,1°, die anderen 0,2°.
  */
-import type { KeplerElements } from '../sim/kepler';
+import type { KeplerElements, OrbitSegment } from '../sim/kepler';
 import { AU_KM, type BodyDisplay, type Credit, type HelioBody } from './bodies';
+import { HALLEY_BLEND_DAYS, HALLEY_PERIHELIA, HALLEY_SEGMENTS } from './halleyOrbit';
 
 export const SBDB_SOURCE = {
   name: 'JPL Small-Body Database',
@@ -38,16 +39,37 @@ export interface Pole {
   w0: number;
 }
 
+/** Was nur Kometen haben. */
+export interface CometInfo {
+  /** Je Umlauf eine Ellipse (siehe kepler.ts). */
+  segments: readonly OrbitSegment[];
+  blendDays: number;
+  /** Periheldurchgänge in Tagen seit J2000. */
+  perihelia: readonly number[];
+  /** Maße des Kerns in km. */
+  nucleusKm: readonly [number, number, number];
+  /** Seit wann bekannt, als Text. */
+  knownSince: string;
+}
+
 export interface SmallBody extends HelioBody {
-  kind: 'dwarf' | 'asteroid';
+  kind: 'dwarf' | 'asteroid' | 'comet';
   /** Gürtel, zu dem der Körper gehört. */
-  region: 'asteroidengürtel' | 'kuipergürtel';
+  region?: 'asteroidengürtel' | 'kuipergürtel';
+  /** Bei Kometen die Ellipse des laufenden Umlaufs, für Umlaufzeit und Bahnachse. */
   orbit: KeplerElements;
+  comet?: CometInfo;
   pole?: Pole;
   display: BodyDisplay;
 }
 
 type SmallBodyInput = Omit<SmallBody, 'distanceFromSunMioKm' | 'orbitalPeriodDays'>;
+
+function segmentElements(segments: readonly OrbitSegment[], k: number): KeplerElements {
+  const segment = segments[k];
+  if (!segment) throw new Error(`Kein Bahnabschnitt ${k}`);
+  return segment.elements;
+}
 
 /** Entfernung und Umlaufzeit folgen aus der Bahn. */
 function withOrbit(body: SmallBodyInput): SmallBody {
@@ -205,6 +227,35 @@ export const smallBodies: readonly SmallBody[] = [
       epochJd: EPOCH,
     },
     display: { radius: 3, color: '#ebe8e4' },
+  }),
+  withOrbit({
+    id: 'halley',
+    kind: 'comet',
+    name: 'Halley',
+    nameEn: '1P/Halley',
+    // Volumengleicher Durchmesser zu 16 × 8 × 7,5 km (Giotto, Keller u. a. 1987)
+    diameterKm: 9.9,
+    // Die Drehung ist verwickelt (2,2 und 7,4 Tage); hier nur die kürzere Periode.
+    rotationPeriodHours: 52.8,
+    moons: 0,
+    discovery: { year: 1705, by: 'Edmond Halley sagt die Wiederkehr voraus' },
+    description:
+      'Der berühmteste Komet. Er kehrt etwa alle 75 Jahre zurück und ist dann mit bloßem Auge zu sehen. Edmond Halley sagte 1705 seine Wiederkehr für 1758 voraus; am ersten Weihnachtstag 1758 wurde er tatsächlich wieder gesichtet. 1986 flog die Sonde Giotto bis auf 600 km an den dunklen, kartoffelförmigen Kern heran.',
+    // Ellipse des Umlaufs mit dem Perihel 2061
+    orbit: segmentElements(HALLEY_SEGMENTS, 6),
+    comet: {
+      segments: HALLEY_SEGMENTS,
+      blendDays: HALLEY_BLEND_DAYS,
+      perihelia: HALLEY_PERIHELIA,
+      nucleusKm: [16, 8, 7.5],
+      knownSince: '240 v. Chr.',
+    },
+    display: {
+      radius: 0.5,
+      color: '#9fb8d0',
+      surfaceColor: '#4d4743',
+      shape: [1.62, 0.81, 0.76],
+    },
   }),
 ];
 

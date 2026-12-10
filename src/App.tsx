@@ -10,6 +10,7 @@ import { InfoPanel } from './ui/InfoPanel';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PlanetList } from './ui/PlanetList';
 import { ScaleSwitch } from './ui/ScaleSwitch';
+import { Search } from './ui/Search';
 
 const SAMMLUNG = {
   uebersicht: '../../index.html',
@@ -17,9 +18,15 @@ const SAMMLUNG = {
   datenschutz: '../../datenschutz.html',
 } as const;
 
-/** Planeten, Zwergplaneten und Asteroiden nach Sonnenabstand, für die Liste. */
+/**
+ * Planeten, Zwergplaneten und Asteroiden nach Sonnenabstand, für die Liste. Kometen
+ * stehen am Ende: Ihre mittlere Entfernung sagt wenig, Halley pendelt zwischen der
+ * Venus- und der Neptunbahn.
+ */
 const LISTED = [...planets, ...smallBodies].sort(
-  (a, b) => a.distanceFromSunMioKm - b.distanceFromSunMioKm,
+  (a, b) =>
+    Number(a.kind === 'comet') - Number(b.kind === 'comet') ||
+    a.distanceFromSunMioKm - b.distanceFromSunMioKm,
 );
 
 const SCALE_NOTE: Record<ScaleMode, string> = {
@@ -68,7 +75,7 @@ export default function App() {
         </h1>
         <p className="mt-1 text-xs text-gray-400 md:text-sm">
           <span className="hidden sm:inline">
-            Klicke auf einen Planeten · Ziehen dreht, Mausrad zoomt ·{' '}
+            Klicke auf einen Planeten oder suche mit / · Ziehen dreht, Mausrad zoomt ·{' '}
           </span>
           {SCALE_NOTE[scaleMode]}
         </p>
@@ -78,15 +85,25 @@ export default function App() {
         <div
           className="absolute inset-0"
           role="img"
-          aria-label="3D-Ansicht des Sonnensystems. Planeten und Monde lassen sich auch über die Liste auswählen."
+          aria-label="3D-Ansicht des Sonnensystems. Planeten, Monde und Kometen lassen sich auch über die Liste oder die Suche auswählen."
         >
           <SolarCanvas />
         </div>
         <LoadingOverlay />
 
-        <div className="absolute inset-x-2 top-2 z-10 flex flex-col items-start gap-1.5 md:inset-x-auto md:top-4 md:left-4 md:gap-2">
-          <PlanetList planets={LISTED} selectedId={selectedId} onSelect={select} />
-          <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />
+        {/* Handy: Liste oben, darunter Maßstab und Suche nebeneinander. Breit: Suche,
+            Liste und Maßstab untereinander. */}
+        <div className="absolute inset-x-2 top-2 z-10 flex flex-wrap items-start gap-1.5 md:inset-x-auto md:top-4 md:left-4 md:w-56 md:flex-col md:flex-nowrap md:gap-2">
+          <Search
+            onSelect={select}
+            className="order-3 min-w-0 flex-1 md:order-1 md:w-full md:flex-none"
+          />
+          <div className="order-1 w-full md:order-2">
+            <PlanetList planets={LISTED} selectedId={selectedId} onSelect={select} />
+          </div>
+          <div className="order-2 md:order-3">
+            <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />
+          </div>
         </div>
 
         {selected && <InfoPanel body={selected} onClose={() => select(null)} />}

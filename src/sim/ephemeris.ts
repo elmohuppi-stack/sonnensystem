@@ -22,7 +22,15 @@ import {
   Vector,
 } from 'astronomy-engine';
 import { type Pole, smallBodyById } from '../data/smallBodies';
-import { keplerPosition, orbitNormal } from './kepler';
+import {
+  anomalySampleTimes,
+  type KeplerElements,
+  keplerPosition,
+  nearestPerihelion,
+  orbitNormal,
+  segmentedPosition,
+  segmentIndex,
+} from './kepler';
 
 export interface Vec3 {
   x: number;
@@ -43,7 +51,7 @@ const BODIES: Record<string, Body> = {
   pluto: Body.Pluto,
 };
 
-/** Zwergplaneten und Asteroiden, die astronomy-engine nicht kennt (data/smallBodies.ts). */
+/** Zwergplaneten, Asteroiden und Kometen, die astronomy-engine nicht kennt (data/smallBodies.ts). */
 export function isKeplerBody(id: string): boolean {
   return smallBodyById.has(id);
 }
@@ -68,6 +76,7 @@ export function eclipticToScene(v: Vec3, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3
 /** Heliozentrische Position in AE, Ekliptik J2000. `ut`: Tage seit J2000. */
 export function helioEcliptic(id: string, ut: number, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
   const small = smallBodyById.get(id);
+  if (small?.comet) return segmentedPosition(small.comet.segments, small.comet.blendDays, ut, out);
   if (small) return keplerPosition(small.orbit, ut, out);
   const v = RotateVector(EQJ_TO_ECL, HelioVector(body(id), MakeTime(ut)));
   out.x = v.x;
@@ -76,9 +85,18 @@ export function helioEcliptic(id: string, ut: number, out: Vec3 = { x: 0, y: 0, 
   return out;
 }
 
+/** Ellipse eines sehr exzentrischen Kleinkörpers um `ut`, sonst `undefined`. */
+function eccentricOrbit(id: string, ut: number): KeplerElements | undefined {
+  const small = smallBodyById.get(id);
+  if (!small || small.orbit.e < 0.5) return undefined;
+  const segments = small.comet?.segments;
+  return segments ? segments[segmentIndex(segments, ut)]?.elements : small.orbit;
+}
+
 /**
- * Ein Umlauf um `centerUt`, gleichmäßig in der Zeit abgetastet: `count` Punkte als
- * x, y, z hintereinander, in AE (Ekliptik).
+ * Ein Umlauf um `centerUt`: `count` Punkte als x, y, z hintereinander, in AE
+ * (Ekliptik). Gleichmäßig in der Zeit; bei Kometen gleichmäßig in der exzentrischen
+ * Anomalie, von Aphel zu Aphel, sonst lägen im Perihel kaum Punkte.
  */
 export function sampleOrbit(
   id: string,
@@ -88,8 +106,12 @@ export function sampleOrbit(
 ): Float64Array<ArrayBuffer> {
   const out = new Float64Array(count * 3);
   const p: Vec3 = { x: 0, y: 0, z: 0 };
+  const eccentric = eccentricOrbit(id, centerUt);
+  const times = eccentric
+    ? anomalySampleTimes(eccentric, nearestPerihelion(eccentric, centerUt), count)
+    : undefined;
   for (let i = 0; i < count; i++) {
-    helioEcliptic(id, centerUt + periodDays * (i / count - 0.5), p);
+    helioEcliptic(id, times?.[i] ?? centerUt + periodDays * (i / count - 0.5), p);
     out[i * 3] = p.x;
     out[i * 3 + 1] = p.y;
     out[i * 3 + 2] = p.z;

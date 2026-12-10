@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AU_KM, type Planet, planets } from '../data/bodies';
 import { moons, moonsOf } from '../data/moons';
-import { sampleOrbit } from '../sim/ephemeris';
+import { utFromMs } from '../sim/clock';
+import { eclipticToScene, helioEcliptic, sampleOrbit } from '../sim/ephemeris';
 import {
   easeInOutCubic,
   fitDistance,
@@ -9,6 +10,7 @@ import {
   focusDistance,
   overviewDistance,
 } from './camera';
+import { ionTailScene } from './cometView';
 import {
   findBody,
   meanDistanceAu,
@@ -26,6 +28,7 @@ import {
   schoenDistance,
   sunRadius,
   systemRadius,
+  tailBoost,
 } from './layout';
 
 const byId = (id: string): Planet => {
@@ -217,5 +220,28 @@ describe('Kamera', () => {
     expect(easeInOutCubic(0.5)).toBeCloseTo(0.5, 12);
     expect(easeInOutCubic(2)).toBe(1);
     expect(easeInOutCubic(0.1)).toBeLessThan(0.1);
+  });
+});
+
+describe('Kometenschweif in der Szene', () => {
+  it('bei „Schön“ dreimal, bei „Echte Größen“ einfach so lang', () => {
+    expect(tailBoost(0)).toBeCloseTo(3);
+    expect(tailBoost(2)).toBe(1);
+  });
+
+  it('Halley hat 2061 einen Schweif von der Sonne weg, 2026 keinen', () => {
+    expect(ionTailScene('halley', utFromMs(Date.UTC(2026, 11, 10)), 0)).toBeUndefined();
+    const ut = utFromMs(Date.UTC(2061, 6, 28));
+    for (const level of [0, 1, 2]) {
+      const tail = ionTailScene('halley', ut, level);
+      expect(tail, `Stufe ${level}`).toBeDefined();
+      const sun = eclipticToScene(helioEcliptic('halley', ut));
+      const r = Math.hypot(sun.x, sun.y, sun.z);
+      const cos =
+        ((tail?.dir.x ?? 0) * sun.x + (tail?.dir.y ?? 0) * sun.y + (tail?.dir.z ?? 0) * sun.z) / r;
+      expect(cos).toBeGreaterThan(0.99);
+    }
+    // Bei echten Größen 0,2 AE = 2 Einheiten
+    expect(ionTailScene('halley', ut, 2)?.length).toBeCloseTo(2, 1);
   });
 });

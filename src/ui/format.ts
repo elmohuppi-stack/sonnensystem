@@ -91,3 +91,14 @@ export function toDateInputValue(date: Date): string {
 export function formatTime(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())} Uhr`;
 }
+
+const dateFormat = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+/** Datum in Ortszeit: „28.07.2061“ */
+export function formatDate(date: Date): string {
+  return dateFormat.format(date);
+}

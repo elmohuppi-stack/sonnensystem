@@ -12,6 +12,7 @@ import {
   type Vec3,
 } from './ephemeris';
 import horizons from './fixtures/horizons.json';
+import horizonsHalley from './fixtures/horizons-halley.json';
 import horizonsMoons from './fixtures/horizons-moons.json';
 import horizonsSmall from './fixtures/horizons-small.json';
 import { orbitNormal } from './kepler';
@@ -278,4 +279,58 @@ describe('Zwergplaneten und Asteroiden gegen JPL Horizons', () => {
       expect(spinDirection(id)).toBe(1);
     });
   }
+});
+
+describe('Komet Halley gegen JPL Horizons', () => {
+  const rows = horizonsHalley.vectors;
+
+  it('liegt 1600 bis 2400 auf 0,35° und 2 % genau, auch an den Umlaufgrenzen', () => {
+    expect(rows.length).toBeGreaterThan(20);
+    for (const row of rows) {
+      const p = helioEcliptic('halley', row.jd - JD_J2000);
+      expect(angleDeg(p, row), `JD ${row.jd}`).toBeLessThan(0.35);
+      expect(Math.abs(length(p) / length(row) - 1), `JD ${row.jd}`).toBeLessThan(0.02);
+    }
+  });
+
+  it('Perihel am 9.2.1986 bei 0,587 AE, Aphel 2023 bei 35 AE', () => {
+    const perihelion = utFromMs(Date.UTC(1986, 1, 9));
+    expect(length(helioEcliptic('halley', perihelion))).toBeCloseTo(0.587, 2);
+    const aphelion = utFromMs(Date.UTC(2023, 11, 9));
+    expect(length(helioEcliptic('halley', aphelion))).toBeCloseTo(35.1, 0);
+  });
+
+  it('springt nicht an den Umlaufgrenzen', () => {
+    const body = smallBodyById.get('halley');
+    for (const segment of body?.comet?.segments.slice(0, -1) ?? []) {
+      const a = helioEcliptic('halley', segment.until - 0.5);
+      const b = helioEcliptic('halley', segment.until + 0.5);
+      // Im Aphel läuft Halley rund 0,0005 AE am Tag
+      expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeLessThan(0.002);
+    }
+  });
+
+  it('Bahnlinie hat auch im Perihel dicht liegende Punkte', () => {
+    const body = smallBodyById.get('halley');
+    if (!body) throw new Error('halley');
+    const ut = utFromMs(Date.UTC(1986, 1, 9));
+    const points = sampleOrbit('halley', body.orbitalPeriodDays, ut, 512);
+    let nearest = Number.POSITIVE_INFINITY;
+    let maxStepNearSun = 0;
+    for (let i = 0; i < 512; i++) {
+      const j = ((i + 1) % 512) * 3;
+      const r = Math.hypot(points[i * 3] ?? 0, points[i * 3 + 1] ?? 0, points[i * 3 + 2] ?? 0);
+      nearest = Math.min(nearest, r);
+      if (r < 1.5) {
+        const step = Math.hypot(
+          (points[j] ?? 0) - (points[i * 3] ?? 0),
+          (points[j + 1] ?? 0) - (points[i * 3 + 1] ?? 0),
+          (points[j + 2] ?? 0) - (points[i * 3 + 2] ?? 0),
+        );
+        maxStepNearSun = Math.max(maxStepNearSun, step);
+      }
+    }
+    expect(nearest).toBeLessThan(0.59);
+    expect(maxStepNearSun).toBeLessThan(0.1);
+  });
 });

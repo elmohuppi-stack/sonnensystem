@@ -413,11 +413,58 @@ In drei Schritten, jeder für sich lieferbar.
 - **Datenmenge:** JS 1,45 MB (416 KB gzip), Texturen 5,6 MB (+0,3 MB), dazu
   0,5 MB Gürteldaten. In Headless-Chrome 60 fps, auch mit allen Gürteln.
 
-#### Phase 3c – Komet und Suche
+#### Phase 3c – Komet und Suche ✅ umgesetzt am 10.12.2026
 
-- [ ] Komet Halley aus Bahnelementen. Der Schweif (Partikel oder Shader) zeigt
+- [x] Komet Halley aus Bahnelementen. Der Schweif (Partikel oder Shader) zeigt
       immer von der Sonne weg und wächst in Sonnennähe
-- [ ] Suche („Ganymed“) mit Kameraflug
+- [x] Suche („Ganymed“) mit Kameraflug
+
+**Ergebnis und Abweichungen**
+
+- **Bahn je Umlauf:** Eine einzige Ellipse trägt bei Halley nicht über 800
+  Jahre, Jupiter und Saturn ändern die Umlaufzeit zwischen 72,7 und 76,7 Jahren.
+  `scripts/fit-halley.py` holt JPL-Horizons-Vektoren alle fünf Tage (Lösung
+  JPL#75), teilt sie an den Aphelien in elf Umläufe und passt für jeden eine
+  eigene Ellipse an, gewichtet nach dem Winkel von der Sonne aus. An den Grenzen
+  wird über ±5 Jahre übergeblendet, sonst spränge der Komet um bis zu 0,5 AE.
+  Fehler von 1600 bis 2400: höchstens 0,30° und 1,4 % im Abstand. Die Werte
+  stehen in `src/data/halleyOrbit.ts`, die Referenzwerte in
+  `src/sim/fixtures/horizons-halley.json`.
+- **Bahnlinie:** Kometen werden gleichmäßig in der exzentrischen Anomalie
+  abgetastet statt in der Zeit; sonst läge im Perihel nur alle 54 Tage ein Punkt.
+- **Schweif** (`src/sim/comet.ts`, `src/scene/CometTail.tsx`): Ionenschweif
+  (blau, gerade von der Sonne weg) und Staubschweif (weißlich, gebogen gegen die
+  Bewegung) als 8.000 Teilchen, die der Shader entlang des Schweifs fließen
+  lässt, dazu die Koma als weicher Leuchtfleck. Er beginnt innerhalb von 3 AE und
+  ist ab 0,7 AE voll: Ionenschweif 0,2 AE, Staubschweif 0,12 AE. Bei „Schön“
+  ist er dreimal so lang, sonst wäre er kaum länger als die vergrößerte Erde.
+  Teilchen, die größer als 14 Pixel erschienen, blenden aus; aus der Nähe gab es
+  sonst grobe Flecken.
+- **Kamera:** Bei einem Kometen mit Schweif rahmt sie den ganzen Schweif ein und
+  blickt von der Seite darauf. Ohne Schweif (weit draußen) zeigt sie den Kern.
+- **Infofeld:** Kern 16 × 8 km, Umlaufzeit 73 bis 77 Jahre, Sonnennähe und
+  -ferne, die nächste Sonnennähe mit „Hinspringen“: Das springt 45 Tage davor,
+  setzt das Tempo auf 1 Tag/s und richtet die Kamera neu aus. In der Liste steht
+  Halley am Ende, nicht nach mittlerem Abstand zwischen Saturn und Uranus.
+- **Suche** (`src/ui/Search.tsx`, `src/ui/bodySearch.ts`): Feld über der Liste,
+  auf dem Handy neben dem Maßstab; „/“ springt hinein. Deutsche und englische
+  Namen, ohne Rücksicht auf Akzente, ein Tippfehler oder vertauschte Nachbarn
+  erlaubt. Pfeiltasten, Enter, Escape; als ARIA-Combobox.
+- **Bildrate:** Headless-Chrome schwankte während der Arbeit zwischen 34 und
+  60 fps, die Live-Version von 3b zur selben Zeit genauso; der Komet kostet
+  nichts Messbares.
+- **Datenmenge:** JS 1,47 MB (422 KB gzip), keine neuen Texturen.
+
+#### Phase 3d – Weiter hinaus (Wünsche vom 10.12.2026, noch nicht geplant)
+
+- [ ] Eigendrehung: Grenze von einer Umdrehung in 4 Sekunden anheben oder als
+      Schalter „echte Drehung“ anbieten (Flimmern bei schnellem Zeitraffer)
+- [ ] Heliosphäre (Heliopause bei etwa 120 AE, Voyager 1 und 2) und Oortsche
+      Wolke (2.000 bis über 100.000 AE); braucht eine eigene Außenansicht
+- [ ] Planet Neun, deutlich als hypothetisch gekennzeichnet: Band der möglichen
+      Bahnen statt eines Punkts
+- [ ] Mehr Monde: Saturn (Mimas bis Iapetus), Uranus (Miranda bis Oberon),
+      Charon, Nereid, Dysnomia
 
 ### Phase 4 – Erlebnis
 

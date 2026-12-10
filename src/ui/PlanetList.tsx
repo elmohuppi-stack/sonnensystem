@@ -5,6 +5,7 @@ const HINT: Record<HelioBody['kind'], string | undefined> = {
   planet: undefined,
   dwarf: 'Zwergplanet',
   asteroid: 'Asteroid',
+  comet: 'Komet',
 };
 
 interface PlanetListProps {
@@ -25,7 +26,7 @@ export function PlanetList({ planets, selectedId, onSelect }: PlanetListProps) {
   return (
     <nav
       aria-label="Himmelskörper"
-      className="w-full rounded-xl border border-white/10 bg-black/50 p-1.5 backdrop-blur-md md:max-h-[calc(100dvh-16rem)] md:w-auto md:overflow-y-auto md:p-3"
+      className="w-full rounded-xl border border-white/10 bg-black/50 p-1.5 backdrop-blur-md md:max-h-[calc(100dvh-19rem)] md:w-auto md:overflow-y-auto md:p-3"
     >
       <h2 className="mb-2 hidden px-1 text-xs tracking-wider text-gray-400 uppercase md:block">
         Himmelskörper

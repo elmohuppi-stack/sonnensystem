@@ -100,6 +100,15 @@ function sizeAt(level: number, schoen: number, real: number): number {
 
 const kmToScene = (km: number) => (km / AU_KM) * SCENE_UNITS_PER_AU;
 
+/**
+ * Kometenschweife sind bei „Schön“ dreimal so lang wie echt, bei „Echte Abstände“ 1,7-mal,
+ * bei „Echte Größen“ maßstabsgetreu. Sonst wäre Halleys Schweif bei „Schön“ kaum länger
+ * als die vergrößerte Erde.
+ */
+export function tailBoost(level: number): number {
+  return 3 ** (1 - Math.min(Math.max(level, 0), 2) / 2);
+}
+
 export function planetRadius(planet: HelioBody, level: number): number {
   return sizeAt(level, planet.display.radius * PLANET_SIZE_SCALE, kmToScene(planet.diameterKm / 2));
 }

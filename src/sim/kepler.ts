@@ -86,3 +86,80 @@ export function orbitNormal(el: KeplerElements): Vec3 {
     z: Math.cos(el.i * RAD),
   };
 }
+
+/**
+ * Eine Ellipse, gültig bis `until` (Tage seit J2000), danach die nächste. Für Kometen
+ * wie Halley, deren Bahn sich von Umlauf zu Umlauf merklich ändert.
+ */
+export interface OrbitSegment {
+  until: number;
+  elements: KeplerElements;
+}
+
+/** Index der Ellipse, die zu `ut` gilt. */
+export function segmentIndex(segments: readonly OrbitSegment[], ut: number): number {
+  const k = segments.findIndex((s) => ut < s.until);
+  return k < 0 ? segments.length - 1 : k;
+}
+
+const smoothstep = (e0: number, e1: number, x: number) => {
+  const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1);
+  return t * t * (3 - 2 * t);
+};
+
+const scratch: Vec3 = { x: 0, y: 0, z: 0 };
+
+/**
+ * Position aus aufeinanderfolgenden Ellipsen. Im Umkreis von `blendDays` um eine Grenze
+ * wird zwischen beiden weich übergeblendet, sonst spränge der Körper.
+ */
+export function segmentedPosition(
+  segments: readonly OrbitSegment[],
+  blendDays: number,
+  ut: number,
+  out: Vec3 = { x: 0, y: 0, z: 0 },
+): Vec3 {
+  const k = segmentIndex(segments, ut);
+  for (const j of [k - 1, k]) {
+    const a = segments[j];
+    const b = segments[j + 1];
+    if (!a || !b || Math.abs(ut - a.until) >= blendDays) continue;
+    const w = smoothstep(a.until - blendDays, a.until + blendDays, ut);
+    keplerPosition(a.elements, ut, out);
+    keplerPosition(b.elements, ut, scratch);
+    out.x += (scratch.x - out.x) * w;
+    out.y += (scratch.y - out.y) * w;
+    out.z += (scratch.z - out.z) * w;
+    return out;
+  }
+  const s = segments[k];
+  if (!s) throw new Error('Keine Bahn');
+  return keplerPosition(s.elements, ut, out);
+}
+
+/** Zeitpunkt des Periheldurchgangs, der `ut` am nächsten liegt (Tage seit J2000). */
+export function nearestPerihelion(el: KeplerElements, ut: number): number {
+  const n = meanMotion(el);
+  const period = 360 / n;
+  const tp = el.epochJd - JD_J2000 - el.ma / n;
+  return tp + Math.round((ut - tp) / period) * period;
+}
+
+/**
+ * `count` Zeitpunkte über einen Umlauf, gleichmäßig in der exzentrischen Anomalie
+ * statt in der Zeit, beginnend im Aphel vor `perihelionUt`. Bei sehr exzentrischen
+ * Bahnen liegen so auch in der schnellen Sonnennähe genug Punkte für die Bahnlinie.
+ */
+export function anomalySampleTimes(
+  el: KeplerElements,
+  perihelionUt: number,
+  count: number,
+): Float64Array {
+  const n = meanMotion(el) * RAD;
+  const out = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    const big = -Math.PI + (2 * Math.PI * i) / count;
+    out[i] = perihelionUt + (big - el.e * Math.sin(big)) / n;
+  }
+  return out;
+}

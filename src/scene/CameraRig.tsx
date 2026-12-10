@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import type { Vec3 } from '../sim/ephemeris';
-import { useSim } from '../store';
+import { simTime, useSim } from '../store';
 import {
   easeInOutCubic,
   FLIGHT_SECONDS,
@@ -11,6 +11,7 @@ import {
   focusDistance,
   overviewDistance,
 } from './camera';
+import { ionTailScene } from './cometView';
 import { bodyExtent, findBody, systemRadius } from './layout';
 import { world } from './world';
 
@@ -30,6 +31,7 @@ const SUN: Vec3 = { x: 0, y: 0, z: 0 };
 export function CameraRig() {
   const controls = useRef<CameraControls>(null);
   const selectedId = useSim((s) => s.selectedId);
+  const focusRequest = useSim((s) => s.focusRequest);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
@@ -43,6 +45,7 @@ export function CameraRig() {
   const panelAtBottom = width < PANEL_AT_BOTTOM_BELOW_PX;
   const selected = selectedId ? findBody(selectedId) : undefined;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: focusRequest löst das Neuausrichten aus, ohne gelesen zu werden
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
@@ -59,15 +62,25 @@ export function CameraRig() {
 
     if (selected) {
       const extent = bodyExtent(selected, world.level);
-      const distance = focusDistance(extent, camera.fov, aspect);
       c.minDistance = extent * 1.5;
-      void c.dollyTo(distance, true);
-      void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
+      // Ein Komet mit Schweif kommt ganz ins Bild, von der Seite gesehen
+      const tail =
+        selected.kind === 'comet' ? ionTailScene(selected.id, simTime.ut, world.level) : undefined;
+      if (tail && tail.length > extent * 4) {
+        const distance = focusDistance(tail.length * 0.5, camera.fov, aspect);
+        const { x, y, z } = sideView(tail.dir);
+        void c.setLookAt(x * distance, y * distance, z * distance, 0, 0, 0, true);
+        void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
+      } else {
+        const distance = focusDistance(extent, camera.fov, aspect);
+        void c.dollyTo(distance, true);
+        void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
+      }
     } else {
       void c.dollyTo(overviewDistance(systemRadius(world.level), camera.fov, aspect), true);
       void c.setFocalOffset(0, 0, 0, true);
     }
-  }, [selected, aspect, panelAtBottom, camera.fov, flight, target]);
+  }, [selected, focusRequest, aspect, panelAtBottom, camera.fov, flight, target]);
 
   // Priorität −1,5: nach der Uhr (−2), aber vor dem Update von CameraControls (−1). Sonst
   // hinge die Kamera einen Frame hinterher, und schnelle Planeten liefen aus dem Bild.
@@ -99,4 +112,21 @@ export function CameraRig() {
   }, -1.5);
 
   return <CameraControls ref={controls} makeDefault smoothTime={0.35} />;
+}
+
+/**
+ * Blickrichtung (vom Ziel zur Kamera) senkrecht zum Schweif und etwas von oben, damit
+ * er in voller Länge zu sehen ist.
+ */
+function sideView(dir: Vec3): Vec3 {
+  // Senkrecht zu Schweif und Szenen-Oben (+y); liegt der Schweif senkrecht, nimm +x
+  let sx = -dir.z;
+  let sz = dir.x;
+  if (Math.hypot(sx, sz) < 1e-6) {
+    sx = 1;
+    sz = 0;
+  }
+  const v = { x: sx, y: 0.6 * Math.hypot(sx, sz), z: sz };
+  const l = Math.hypot(v.x, v.y, v.z);
+  return { x: v.x / l, y: v.y / l, z: v.z / l };
 }

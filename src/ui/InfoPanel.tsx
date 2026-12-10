@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import {
+  AU_KM,
   type Credit,
   FACT_SHEET,
   type HelioBody,
@@ -7,9 +9,12 @@ import {
   TEXTURE_CREDIT,
 } from '../data/bodies';
 import { MOON_DATA_SOURCE, type Moon } from '../data/moons';
-import { SBDB_SOURCE } from '../data/smallBodies';
+import { type CometInfo, SBDB_SOURCE, smallBodyById } from '../data/smallBodies';
+import { DAYS_PER_YEAR, msFromUt } from '../sim/clock';
+import { jumpTo, simTime, useSim } from '../store';
 import { lightenColor } from './color';
 import {
+  formatDate,
   formatKm,
   formatMioKm,
   formatOrbitalPeriod,
@@ -47,6 +52,7 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
             <p className="text-xs text-gray-400">
               {body.kind === 'dwarf' && 'Zwergplanet · '}
               {body.kind === 'asteroid' && 'Asteroid · '}
+              {body.kind === 'comet' && 'Komet · '}
               {parent && `Mond ${genitive(parent)} · `}
               <span lang="en">{body.nameEn}</span>
             </p>
@@ -69,6 +75,8 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
 
       {body.kind === 'moon' ? (
         <MoonFacts moon={body} parent={parent} />
+      ) : body.kind === 'comet' ? (
+        <CometFacts comet={body} />
       ) : (
         <PlanetFacts planet={body} />
       )}
@@ -128,6 +136,101 @@ function PlanetFacts({ planet }: { planet: HelioBody }) {
         )
       )}
       <InfoRow icon="🌙" label="Monde" value={String(planet.moons)} />
+    </dl>
+  );
+}
+
+/** So lange vor der Sonnennähe landet der Sprung; der Schweif wächst dann noch. */
+const JUMP_BEFORE_PERIHELION_DAYS = 45;
+
+interface Perihelion {
+  ut: number;
+  /** `false`: Das Datum liegt hinter dem letzten bekannten Durchgang. */
+  next: boolean;
+}
+
+/** Nächster Periheldurchgang nach `ut`, sonst der letzte. */
+function findPerihelion(perihelia: readonly number[], ut: number): Perihelion | undefined {
+  const next = perihelia.find((p) => p > ut);
+  if (next !== undefined) return { ut: next, next: true };
+  const last = perihelia.at(-1);
+  return last === undefined ? undefined : { ut: last, next: false };
+}
+
+const NO_PERIHELIA: readonly number[] = [];
+
+/** Das Datum läuft ohne React; die Anzeige fragt es deshalb zweimal pro Sekunde ab. */
+function usePerihelion(perihelia: readonly number[]): Perihelion | undefined {
+  const [perihelion, setPerihelion] = useState(() => findPerihelion(perihelia, simTime.ut));
+  useEffect(() => {
+    const update = () => {
+      const found = findPerihelion(perihelia, simTime.ut);
+      setPerihelion((current) =>
+        current?.ut === found?.ut && current?.next === found?.next ? current : found,
+      );
+    };
+    update();
+    const timer = setInterval(update, 500);
+    return () => clearInterval(timer);
+  }, [perihelia]);
+  return perihelion;
+}
+
+/** Spanne der Umlaufzeiten aus den Periheldurchgängen: „73 bis 77 Jahre“. */
+function periodRange(perihelia: readonly number[]): string {
+  const years = perihelia.slice(1).map((ut, k) => (ut - (perihelia[k] ?? ut)) / DAYS_PER_YEAR);
+  const min = Math.round(Math.min(...years));
+  const max = Math.round(Math.max(...years));
+  return min === max ? `${min} Jahre` : `${min} bis ${max} Jahre`;
+}
+
+function CometFacts({ comet }: { comet: HelioBody }) {
+  const info: CometInfo | undefined = smallBodyById.get(comet.id)?.comet;
+  const orbit = smallBodyById.get(comet.id)?.orbit;
+  const perihelion = usePerihelion(info?.perihelia ?? NO_PERIHELIA);
+  if (!info || !orbit) return null;
+  const [length, width] = info.nucleusKm;
+  const mioKm = (au: number) => (au * AU_KM) / 1e6;
+  const jump = (ut: number) => {
+    jumpTo(ut - JUMP_BEFORE_PERIHELION_DAYS);
+    // Bei einem Monat pro Sekunde wäre der Schweif nach wenigen Sekunden vorbei
+    const { rate, setRate, refocus } = useSim.getState();
+    if (rate > 1) setRate(1);
+    // Die Kamera stand am Kern; jetzt den ganzen Kometen mit Schweif ins Bild nehmen
+    refocus();
+  };
+  return (
+    <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2">
+      <InfoRow icon="📏" label="Kern" value={`${length} × ${width} km`} />
+      <InfoRow icon="🔄" label="Umlaufzeit" value={`${periodRange(info.perihelia)}, rückläufig`} />
+      <InfoRow icon="☀️" label="Sonnennähe" value={formatMioKm(mioKm(orbit.a * (1 - orbit.e)))} />
+      <InfoRow icon="🌌" label="Sonnenferne" value={formatMioKm(mioKm(orbit.a * (1 + orbit.e)))} />
+      <InfoRow
+        icon="🌀"
+        label="Eigendrehung"
+        value={formatRotationPeriod(comet.rotationPeriodHours)}
+      />
+      <InfoRow icon="🔭" label="Bekannt seit" value={info.knownSince} />
+      {perihelion && (
+        <div className="col-span-3 flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5 sm:col-span-2 sm:px-3 sm:py-2">
+          <div className="min-w-0">
+            <dt className="text-[11px] text-gray-400 sm:text-xs">
+              {perihelion.next ? 'Nächste Sonnennähe' : 'Letzte Sonnennähe'}
+            </dt>
+            <dd className="text-xs font-medium sm:text-sm">
+              {formatDate(new Date(msFromUt(perihelion.ut)))}
+            </dd>
+          </div>
+          <button
+            type="button"
+            onClick={() => jump(perihelion.ut)}
+            title="Springt kurz vor die Sonnennähe, Tempo 1 Tag pro Sekunde"
+            className="shrink-0 rounded-md bg-blue-500/80 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-blue-300"
+          >
+            Hinspringen
+          </button>
+        </div>
+      )}
     </dl>
   );
 }

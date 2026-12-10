@@ -4,8 +4,8 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
 > **Stand:** Echte Positionen zu jedem Datum zwischen 1600 und 2400, drei
 > Maßstäbe, Pluto, die neun großen Monde, Asteroiden- und Kuipergürtel mit
-> Ceres, Vesta, Eris, Haumea und Makemake (Phase 3b). Wie es weitergeht, steht
-> in [PLAN.md](PLAN.md): als Nächstes Komet Halley und eine Suche.
+> Ceres, Vesta, Eris, Haumea und Makemake, Komet Halley mit Schweif und eine
+> Suche (Phase 3c). Wie es weitergeht, steht in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
@@ -22,6 +22,14 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 - **Zwergplaneten und Asteroiden:** Ceres und Vesta mit den Karten der Sonde
   Dawn, dazu Eris, Haumea (eiförmig, mit Ring) und Makemake, jeweils mit Bahn
   und Infofeld.
+- **Komet Halley** auf seiner echten Bahn, Umlauf für Umlauf an JPL Horizons
+  angepasst. In Sonnennähe wachsen Koma und zwei Schweife: der bläuliche
+  Ionenschweif genau von der Sonne weg, der weißliche Staubschweif gebogen.
+  „Hinspringen“ im Infofeld springt kurz vor die nächste Sonnennähe (28.07.2061)
+  und zeigt den Kometen von der Seite.
+- **Suche:** „/“ oder ein Tipp ins Suchfeld, dann zum Beispiel „Ganymed“.
+  Deutsche und englische Namen, ohne Umlaute und mit einem Tippfehler; Enter
+  fliegt hin.
 - **Echte Positionen:** Jeder Körper steht dort, wo er zum angezeigten Datum
   wirklich steht, auf seiner echten, elliptischen und geneigten Bahn. Bei den
   Planeten stimmen die Werte mit JPL Horizons auf besser als 0,01 % überein,
@@ -101,12 +109,14 @@ hier nennen.
 src/
   data/bodies.ts      Daten von Sonne, Planeten und Pluto, Texturen, Quellen
   data/moons.ts       Daten der Monde
-  data/smallBodies.ts Ceres, Vesta, Eris, Haumea, Makemake mit angepassten Bahnen
+  data/smallBodies.ts Ceres, Vesta, Eris, Haumea, Makemake, Halley mit angepassten Bahnen
+  data/halleyOrbit.ts Halleys Bahn je Umlauf (erzeugt von scripts/fit-halley.py)
   sim/                Rechenkern ohne React und Three.js
     clock.ts            Datum (Tage seit J2000), Tempo, erlaubter Zeitraum
     ephemeris.ts        Positionen, Bahnen und Ausrichtung aus astronomy-engine,
                         dazu angepasste Bahnen für Titan, Triton, Phobos, Deimos
-    kepler.ts           Positionen aus Bahnelementen (Zweikörperproblem)
+    kepler.ts           Positionen aus Bahnelementen (Zweikörperproblem), auch je Umlauf
+    comet.ts            Länge und Richtung der Kometenschweife
     belt.ts             Liest die Gürteldaten und rechnet wie der Shader
     rotation.ts         Eigendrehung für die Anzeige
     fixtures/           Referenzwerte von JPL Horizons für die Tests
@@ -116,8 +126,11 @@ src/
     world.ts            Zustand pro Frame und schwebender Ursprung
     SimClock.tsx        Rechnet jedes Frame Datum, Maßstab und Positionen
     Belts.tsx           Gürtel als Punkte, Positionen im Vertex-Shader
+    CometTail.tsx       Koma und Schweife als Teilchen im Shader
+    cometView.ts        Schweif in Szeneneinheiten, für Schweif und Kamera
     …                   Sonne, Planeten, Monde, Ring, Bahnen, Kamera, Effekte
-  ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Ladeanzeige
+  ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
+    bodySearch.ts       Trefferlogik der Suche
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
 public/textures/      Texturen (2K, Monde, Ceres und Vesta 1K)
@@ -129,6 +142,7 @@ scripts/
   fetch-small-bodies.py       Gürtelkörper aus der JPL Small-Body Database holen
   fetch-small-body-vectors.py Referenzwerte für Ceres und Co. von JPL Horizons holen
   fit-small-bodies.py         Bahnelemente von Ceres und Co. an Horizons anpassen
+  fit-halley.py               Halleys Bahn je Umlauf an Horizons anpassen
 ```
 
 Vier Regeln halten den Code übersichtlich:
@@ -169,6 +183,11 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   Für Ceres, Vesta, Eris, Haumea und Makemake sind die Bahnelemente an Horizons
   von 1600 bis 2400 angepasst, weil die Elemente zu einem einzelnen Datum über
   Jahrhunderte um bis zu 39° abweichen.
+- Komet Halley: JPL Horizons (Lösung JPL#75). Jupiter und Saturn ändern seine
+  Umlaufzeit von 73 bis 77 Jahren; deshalb gilt je Umlauf eine eigene Ellipse,
+  zwischen denen im Aphel über fünf Jahre übergeblendet wird. Fehler von 1600 bis
+  2400: höchstens 0,3° und 1,4 % im Abstand. Der Schweif ist vereinfacht und bei
+  „Schön“ dreimal so lang wie echt.
 - Die Texturen stammen von
   [Solar System Scope](https://www.solarsystemscope.com/textures/) und stehen
   unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sie liegen
