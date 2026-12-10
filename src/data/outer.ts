@@ -1,10 +1,12 @@
 /**
- * Jenseits der Planeten: die Heliosphäre, die Oortsche Wolke und die beiden
- * Voyager-Sonden, die als einzige die Heliosphäre verlassen haben. Sie sind keine
+ * Jenseits der Planeten: die Heliosphäre, die Oortsche Wolke, die beiden
+ * Voyager-Sonden, die als einzige die Heliosphäre verlassen haben, und der
+ * hypothetische Planet Neun. Sie sind keine
  * Himmelskörper, stehen aber wie diese in Liste, Suche und Infofeld.
  *
  * Quellen: NASA (Voyager Interstellar Mission, Oort Cloud), IBEX für die Richtung des
- * interstellaren Gases (McComas u. a. 2015), JPL Horizons für die Bahnen der Sonden.
+ * interstellaren Gases (McComas u. a. 2015), JPL Horizons für die Bahnen der Sonden,
+ * Brown & Batygin (2021) für Planet Neun.
  */
 import type { Credit } from './bodies';
 
@@ -53,6 +55,11 @@ const NASA_VOYAGER: Credit = {
 const NASA_OORT: Credit = {
   name: 'NASA Science',
   url: 'https://science.nasa.gov/solar-system/oort-cloud/',
+};
+
+const PLANET_NINE_PAPER: Credit = {
+  name: 'Brown & Batygin 2021',
+  url: 'https://arxiv.org/abs/2108.09868',
 };
 
 const HORIZONS: Credit = {
@@ -121,6 +128,27 @@ export const features: readonly Feature[] = [
       { icon: '🛡️', label: 'Heliopause', value: '05.11.2018 bei 119 AE', wide: true },
     ],
     source: HORIZONS,
+  },
+  {
+    id: 'planet9',
+    kind: 'region',
+    name: 'Planet Neun',
+    nameEn: 'Planet Nine',
+    hint: 'hypothetisch',
+    description:
+      'Ein Planet mit etwa sechs Erdmassen, weit hinter Neptun: Es könnte ihn geben, gesehen hat ihn noch niemand. Konstantin Batygin und Mike Brown schlossen 2016 auf ihn, weil die Bahnen der fernsten Kuipergürtel-Objekte auffällig in dieselbe Richtung zeigen; manche halten das für einen Zufall der Beobachtung. Wo er gerade stünde, weiß niemand. Das Band zeigt deshalb Bahnen, die zu den Beobachtungen passen, keinen Planeten.',
+    display: { color: '#c9a2ff' },
+    facts: [
+      { icon: '⚖️', label: 'Masse', value: 'etwa 6 Erden (5 bis 8)' },
+      { icon: '📏', label: 'Große Halbachse', value: '380 AE (300 bis 520)' },
+      { icon: '☀️', label: 'Sonnennähe', value: '300 AE (240 bis 385)' },
+      { icon: '📐', label: 'Bahnneigung', value: '16° (11° bis 21°)' },
+      { icon: '🔄', label: 'Umlaufzeit', value: 'rund 7.400 Jahre' },
+      { icon: '🔭', label: 'Vermutet', value: '2016, Batygin und Brown' },
+      { icon: '❓', label: 'Gefunden', value: 'nein, Stand Ende 2026', wide: true },
+    ],
+    source: PLANET_NINE_PAPER,
+    frameAu: 420,
   },
   {
     id: 'oort',

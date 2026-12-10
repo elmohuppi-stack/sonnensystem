@@ -50,6 +50,9 @@ describe('Suche', () => {
     expect(ids('Heliopause')[0]).toBe('heliosphere');
     expect(ids('Oortsche Wolke')[0]).toBe('oort');
     expect(ids('oort cloud')[0]).toBe('oort');
+    expect(ids('Planet X')[0]).toBe('planet9');
+    expect(ids('Planet Nine')[0]).toBe('planet9');
+    expect(searchBodies('planet neun')[0]?.hint).toBe('hypothetisch');
   });
 
   it('liefert nichts für leere Eingaben oder Unbekanntes', () => {

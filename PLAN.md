@@ -461,7 +461,7 @@ In drei Schritten, jeder für sich lieferbar.
       Schalter „echte Drehung“ anbieten (Flimmern bei schnellem Zeitraffer)
 - [x] Heliosphäre (Heliopause bei etwa 120 AE, Voyager 1 und 2) und Oortsche
       Wolke (2.000 bis über 100.000 AE); braucht eine eigene Außenansicht
-- [ ] Planet Neun, deutlich als hypothetisch gekennzeichnet: Band der möglichen
+- [x] Planet Neun, deutlich als hypothetisch gekennzeichnet: Band der möglichen
       Bahnen statt eines Punkts
 - [x] Mehr Monde: Saturn (Mimas bis Iapetus), Uranus (Miranda bis Oberon),
       Charon, Nereid, Dysnomia
@@ -540,6 +540,31 @@ In drei Schritten, jeder für sich lieferbar.
 - **Nebenbei:** Die Suche nennt Dysnomia jetzt „Mond der Eris“ statt nur „Mond“.
 - **Datenmenge:** JS 1,51 MB (435 KB gzip), keine neuen Texturen. 60 fps in
   Headless-Chrome, auch mit Heliosphäre und Wolke im Bild.
+
+**Ergebnis und Abweichungen (Planet Neun)**
+
+- **Werte** aus Brown & Batygin (2021), „The Orbit of Planet Nine“: Masse 6,2
+  Erdmassen (+2,2/−1,3), große Halbachse 380 AE (300 bis 520), Perihel 300 AE
+  (240 bis 385), Neigung 16° ± 5°, Länge des Perihels 246,7° ± 15°, Knoten
+  96,9° (+17,3/−15,5); Median mit 16. und 84. Perzentil. Stand Dezember 2026 ist
+  er nicht gefunden; der Infrarot-Kandidat von 2025 passt nach Brown nicht.
+- **Darstellung** (`src/sim/planetNine.ts`, `src/scene/PlanetNine.tsx`): 160
+  mögliche Bahnen, je Element aus einer geteilten Normalverteilung gezogen
+  (fester Startwert, immer dieselben), überlagern sich zu einem violetten Band;
+  dazu die Medianbahn gestrichelt mit „Planet Neun?“. Keine Kugel, denn wo er
+  stünde, sagt die Arbeit nicht. Abhängigkeiten zwischen den Elementen sind
+  vernachlässigt.
+- **Kennzeichnung:** Liste und Suche „hypothetisch“, der Text sagt, dass ihn
+  niemand gesehen hat und manche die Häufung der Bahnen für einen Zufall der
+  Beobachtung halten. Die Suche findet ihn auch als „Planet X“, „Planet 9“,
+  „Neunter Planet“, „Persephone“ und „Caelus“; offizielle Namen gibt es nicht.
+- **Sichtbarkeit:** Das Band erscheint bei Auswahl oder ab dem 5- bis 7-Fachen
+  des Perihels als Kameraabstand; die Ansicht der Heliosphäre steht beim
+  4-Fachen und bleibt so frei davon. Die Oortsche Wolke blendet jetzt erst ab
+  dem 0,8- bis 1,6-Fachen ihres inneren Rands ein.
+- **Nebenbei:** Die Namen an Heliosphäre und Planet Neun werden jetzt am
+  Element selbst ausgeblendet; drei `Html` beachtet `visible` nicht. Der
+  Zufallsgenerator mit festem Startwert liegt in `src/sim/random.ts`.
 
 ### Phase 4 – Erlebnis
 

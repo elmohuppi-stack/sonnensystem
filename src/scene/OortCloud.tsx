@@ -9,6 +9,7 @@ import {
   Vector3,
 } from 'three';
 import { OORT_HILLS_OUTER_AU, OORT_INNER_AU, OORT_OUTER_AU } from '../data/outer';
+import { seededRandom } from '../sim/random';
 import { useSim } from '../store';
 import { sceneDistance } from './layout';
 import { SCALE_GLSL, scaleUniforms } from './scaleGlsl';
@@ -54,24 +55,14 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Zufallszahlen mit festem Anfang: Die Wolke sieht bei jedem Laden gleich aus. */
-function mulberry32(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /**
  * Punkte in AE, schon in Szenenrichtung (y nach Norden). Der Abstand ist logarithmisch
  * gleichverteilt, jede Größenordnung bekommt also gleich viele Punkte; echt wäre die
  * Wolke innen noch viel dichter, außen sähe man dann fast nichts.
  */
 function cloudGeometry(): BufferGeometry {
-  const random = mulberry32(1950);
+  // Fester Anfang: Die Wolke sieht bei jedem Laden gleich aus
+  const random = seededRandom(1950);
   const positions = new Float32Array(COUNT * 3);
   const brightness = new Float32Array(COUNT);
   const logIn = Math.log(OORT_INNER_AU);
@@ -144,7 +135,7 @@ export function OortCloud() {
     );
     const inner = sceneDistance(world.level, OORT_INNER_AU);
     const selected = useSim.getState().selectedId === 'oort';
-    const target = selected ? 1 : smoothstep(sunDistance, inner * 0.4, inner * 1.2);
+    const target = selected ? 1 : smoothstep(sunDistance, inner * 0.8, inner * 1.6);
     state.fade += (target - state.fade) * Math.min(1, delta * 3);
     if (u.uLevel) u.uLevel.value = world.level;
     if (u.uOrigin) (u.uOrigin.value as Vector3).set(world.origin.x, world.origin.y, world.origin.z);

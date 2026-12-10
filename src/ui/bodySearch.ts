@@ -23,6 +23,7 @@ const ALIASES: Record<string, readonly string[]> = {
   halley: ['Halleyscher Komet', 'Komet Halley'],
   heliosphere: ['Heliopause', 'Termination Shock', 'Sonnenwind'],
   oort: ['Oortwolke', 'Oort'],
+  planet9: ['Planet X', 'Planet 9', 'Neunter Planet', 'Persephone', 'Caelus'],
 };
 
 const KIND_HINT: Record<HelioBody['kind'], string> = {

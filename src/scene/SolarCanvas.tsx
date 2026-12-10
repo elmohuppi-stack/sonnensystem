@@ -16,6 +16,7 @@ import { MoonOrbit } from './MoonOrbit';
 import { OortCloud } from './OortCloud';
 import { Orbit } from './Orbit';
 import { Planet } from './Planet';
+import { PlanetNine } from './PlanetNine';
 import { Probe } from './Probe';
 import { SimClock } from './SimClock';
 import { Starfield } from './Starfield';
@@ -76,6 +77,7 @@ export function SolarCanvas() {
         <Probe key={probe.id} probe={probe} />
       ))}
       <Heliosphere />
+      <PlanetNine />
       <OortCloud />
       <CameraRig />
       <Effects />

@@ -5,8 +5,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > **Stand:** Echte Positionen zu jedem Datum zwischen 1600 und 2400, drei
 > Maßstäbe, Pluto, 22 Monde, Asteroiden- und Kuipergürtel mit Ceres, Vesta,
 > Eris, Haumea und Makemake, Komet Halley mit Schweif, eine Suche, ein
-> Schalter für die echte Eigendrehung, die Heliosphäre mit Voyager 1 und 2 und
-> die Oortsche Wolke (Phase 3d). Wie es weitergeht, steht in [PLAN.md](PLAN.md).
+> Schalter für die echte Eigendrehung, die Heliosphäre mit Voyager 1 und 2, die
+> Oortsche Wolke und der hypothetische Planet Neun (Phase 3d). Wie es
+> weitergeht, steht in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
@@ -35,6 +36,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   1977, mit Entfernung, Lichtlaufzeit und Tempo zum angezeigten Datum; die
   Oortsche Wolke bis 100.000 AE, deutlich als vermutet gekennzeichnet. Ein
   Klick in der Liste fliegt hinaus, das Mausrad zoomt bis zur ganzen Wolke.
+- **Planet Neun, hypothetisch:** kein Punkt, sondern ein Band aus Bahnen, die
+  zu den Beobachtungen passen, mit der wahrscheinlichsten Bahn gestrichelt.
+  Gefunden ist er nicht.
 - **Suche:** „/“ oder ein Tipp ins Suchfeld, dann zum Beispiel „Ganymed“.
   Deutsche und englische Namen, ohne Umlaute und mit einem Tippfehler; Enter
   fliegt hin.
@@ -132,6 +136,7 @@ src/
     comet.ts            Länge und Richtung der Kometenschweife
     probe.ts            Ort und Tempo der Raumsonden
     heliosphere.ts      Form von Heliopause und Termination Shock
+    planetNine.ts       Mögliche Bahnen von Planet Neun
     belt.ts             Liest die Gürteldaten und rechnet wie der Shader
     rotation.ts         Eigendrehung für die Anzeige
     fixtures/           Referenzwerte von JPL Horizons für die Tests
@@ -147,6 +152,7 @@ src/
     Heliosphere.tsx     Heliopause und Termination Shock als leuchtende Hüllen
     OortCloud.tsx       Oortsche Wolke als Punkte
     Probe.tsx           Raumsonde mit ihrem Weg seit dem Start
+    PlanetNine.tsx      Band der möglichen Bahnen von Planet Neun
     outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke und Sonden
     …                   Sonne, Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
@@ -221,6 +227,9 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   [NASA](https://science.nasa.gov/mission/voyager/interstellar-mission/). Die Form
   ist ein einfaches Modell, das diese vier Durchgänge trifft; wie lang der
   Schweif ist, weiß niemand genau.
+- Planet Neun: Bahnelemente aus Brown & Batygin,
+  [„The Orbit of Planet Nine“](https://arxiv.org/abs/2108.09868), AJ 162, 219
+  (2021). Ob es ihn gibt, ist offen.
 - Oortsche Wolke: Ausdehnung nach
   [NASA Science](https://science.nasa.gov/solar-system/oort-cloud/). Sie ist nie
   beobachtet worden; die Punkte zeigen nur, wo sie vermutet wird.

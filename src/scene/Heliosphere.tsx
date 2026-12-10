@@ -169,6 +169,7 @@ export function Heliosphere() {
     [],
   );
   const labels = useRef<Group>(null);
+  const texts = useRef<(HTMLSpanElement | null)[]>([]);
   const meshes = useRef<Group>(null);
   const anchors = useMemo(
     () => [
@@ -215,7 +216,10 @@ export function Heliosphere() {
 
     const group = labels.current;
     if (group) {
-      group.visible = state.fade > 0.3;
+      // Html von drei beachtet `visible` nicht; deshalb an den Elementen selbst
+      for (const t of texts.current) {
+        if (t) t.style.visibility = state.fade > 0.3 ? 'visible' : 'hidden';
+      }
       anchors.forEach((n, k) => {
         const anchor = group.children[k];
         if (!anchor) return;
@@ -245,10 +249,16 @@ export function Heliosphere() {
         ))}
       </group>
       <group ref={labels} visible={false}>
-        {anchors.map((n) => (
+        {anchors.map((n, k) => (
           <group key={n.name}>
             <Html zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-              <span className="block -translate-x-1/2 -translate-y-full text-[11px] whitespace-nowrap text-blue-100/60">
+              <span
+                ref={(el) => {
+                  texts.current[k] = el;
+                }}
+                style={{ visibility: 'hidden' }}
+                className="block -translate-x-1/2 -translate-y-full text-[11px] whitespace-nowrap text-blue-100/60"
+              >
                 {n.name}
               </span>
             </Html>
