@@ -1,66 +1,149 @@
 import { describe, expect, it } from 'vitest';
-import { planets } from '../data/bodies';
-import { easeInOutCubic, fitDistance, focalOffsetY, focusDistance } from './camera';
+import { AU_KM, type Planet, planets } from '../data/bodies';
+import { sampleOrbit } from '../sim/ephemeris';
 import {
+  easeInOutCubic,
+  fitDistance,
+  focalOffsetY,
+  focusDistance,
+  overviewDistance,
+} from './camera';
+import {
+  meanDistanceAu,
   planetExtent,
-  planetPosition,
   planetRadius,
-  randomStartAngles,
+  SCALE_SECONDS_PER_LEVEL,
   SCENE_SCALE,
-  SYSTEM_RADIUS,
+  SCENE_UNITS_PER_AU,
+  scaleLevelAt,
+  sceneDistance,
+  scenePosition,
+  schoenDistance,
+  sunRadius,
+  systemRadius,
 } from './layout';
 
-const earth = planets.find((p) => p.id === 'earth');
-const saturn = planets.find((p) => p.id === 'saturn');
-if (!earth || !saturn) throw new Error('Testdaten fehlen');
+const byId = (id: string): Planet => {
+  const planet = planets.find((p) => p.id === id);
+  if (!planet) throw new Error(`Planet ${id} fehlt`);
+  return planet;
+};
+const earth = byId('earth');
+const saturn = byId('saturn');
 
-describe('planetPosition', () => {
-  it('liegt auf der Bahn in der x-z-Ebene', () => {
-    const p = planetPosition(earth, 0.7, 123);
-    expect(p.y).toBe(0);
-    expect(Math.hypot(p.x, p.z)).toBeCloseTo(earth.display.orbitRadius * SCENE_SCALE, 9);
+/** Kleinster und größter Sonnenabstand in AE über einen Umlauf um das Jahr 2000. */
+const distanceRange = new Map(
+  planets.map((p) => {
+    const s = sampleOrbit(p.id, p.orbitalPeriodDays, 0, 720);
+    let min = Number.POSITIVE_INFINITY;
+    let max = 0;
+    for (let i = 0; i < s.length; i += 3) {
+      const r = Math.hypot(s[i] ?? 0, s[i + 1] ?? 0, s[i + 2] ?? 0);
+      min = Math.min(min, r);
+      max = Math.max(max, r);
+    }
+    return [p.id, { min, max }];
+  }),
+);
+
+describe('Abstände', () => {
+  it('„Schön“ trifft die Bahnradien der Darstellungsdaten', () => {
+    for (const p of planets) {
+      expect(schoenDistance(meanDistanceAu(p)), p.id).toBeCloseTo(
+        p.display.orbitRadius * SCENE_SCALE,
+        9,
+      );
+    }
+    expect(schoenDistance(0)).toBe(0);
   });
 
-  it('läuft von oben gesehen gegen den Uhrzeigersinn (+x → −z)', () => {
-    const start = planetPosition(earth, 0, 0);
-    const later = planetPosition(earth, 0, earth.orbitalPeriodDays / 4);
-    expect(start.x).toBeCloseTo(earth.display.orbitRadius * SCENE_SCALE, 9);
-    expect(later.z).toBeCloseTo(-earth.display.orbitRadius * SCENE_SCALE, 9);
+  it('wächst mit der Entfernung, auch jenseits von Pluto', () => {
+    let last = -1;
+    for (let au = 0; au < 60; au += 0.25) {
+      expect(schoenDistance(au)).toBeGreaterThan(last);
+      last = schoenDistance(au);
+    }
   });
 
-  it('schreibt in ein übergebenes Objekt, ohne neu anzulegen', () => {
-    const out = { x: 0, y: 0, z: 0 };
-    expect(planetPosition(earth, 0, 10, out)).toBe(out);
+  it('echte Abstände: 1 AE = 10 Szeneneinheiten, auch bei echten Größen', () => {
+    expect(sceneDistance(1, 1)).toBe(SCENE_UNITS_PER_AU);
+    expect(sceneDistance(2, 30)).toBe(30 * SCENE_UNITS_PER_AU);
+    expect(sceneDistance(0.5, 1)).toBeCloseTo((schoenDistance(1) + 10) / 2, 12);
+  });
+
+  it('behält die Richtung und rechnet in Szenenachsen um', () => {
+    const p = scenePosition(0, { x: 0.6, y: 0.8, z: 0 });
+    expect(Math.hypot(p.x, p.y, p.z)).toBeCloseTo(schoenDistance(1), 12);
+    expect(p.x / p.z).toBeCloseTo(0.6 / -0.8, 12);
+    expect(p.y).toBeCloseTo(0, 12);
+    expect(scenePosition(1, { x: 0, y: 0, z: 0 })).toEqual({ x: 0, y: 0, z: -0 });
   });
 });
 
 describe('Größen', () => {
   it('Saturn ist mit Ring größer als ohne', () => {
-    expect(planetExtent(saturn)).toBeCloseTo(planetRadius(saturn) * 2.269, 9);
-    expect(planetExtent(earth)).toBe(planetRadius(earth));
+    expect(planetExtent(saturn, 0)).toBeCloseTo(planetRadius(saturn, 0) * 2.269, 9);
+    expect(planetExtent(earth, 0)).toBe(planetRadius(earth, 0));
   });
 
-  it('Systemradius schließt Neptun ein', () => {
-    expect(SYSTEM_RADIUS).toBeCloseTo(43, 9);
+  it('echte Größen sind maßstabsgetreu zu den Abständen', () => {
+    const earthKm = (planetRadius(earth, 2) / SCENE_UNITS_PER_AU) * AU_KM;
+    expect(earthKm).toBeCloseTo(6378, 0);
+    expect((sunRadius(2) / SCENE_UNITS_PER_AU) * AU_KM).toBeCloseTo(695_700, -1);
   });
 
-  it('benachbarte Planeten überlappen sich nie, auch nicht Jupiter und Saturn mit Ring', () => {
-    for (let i = 1; i < planets.length; i++) {
-      const inner = planets[i - 1];
-      const outer = planets[i];
-      if (!inner || !outer) continue;
-      const gap =
-        (outer.display.orbitRadius - inner.display.orbitRadius) * SCENE_SCALE -
-        planetExtent(inner) -
-        planetExtent(outer);
-      expect(gap, `${inner.id}–${outer.id}`).toBeGreaterThan(0);
+  it('schrumpfen stetig von Stufe 0 bis 2', () => {
+    let last = Number.POSITIVE_INFINITY;
+    for (let level = 0; level <= 2; level += 0.05) {
+      const r = planetRadius(earth, level);
+      expect(r).toBeLessThan(last);
+      last = r;
     }
   });
 
-  it('Startwinkel gibt es für jeden Planeten', () => {
-    const angles = randomStartAngles(planets, () => 0.5);
-    expect(angles.size).toBe(planets.length);
-    expect(angles.get('mars')).toBeCloseTo(Math.PI, 12);
+  // Prüft die echten, elliptischen Bahnen: Merkur im Perihel gegen die Sonne, Jupiter
+  // im Aphel gegen Saturn mit Ring im Perihel usw. Pluto kreuzt Neptuns Bahn wirklich,
+  // läuft aber weit über oder unter ihr vorbei; das Paar ist ausgenommen.
+  for (const [level, name] of [
+    [0, 'Schön'],
+    [1, 'Echte Abstände'],
+  ] as const) {
+    it(`${name}: Nachbarn und Sonne berühren sich nie`, () => {
+      const band = (p: Planet) => {
+        const range = distanceRange.get(p.id) ?? { min: 0, max: 0 };
+        const extent = planetExtent(p, level);
+        return {
+          inner: sceneDistance(level, range.min) - extent,
+          outer: sceneDistance(level, range.max) + extent,
+        };
+      };
+      const mercury = band(byId('mercury'));
+      expect(mercury.inner).toBeGreaterThan(sunRadius(level));
+      for (let i = 1; i < planets.length; i++) {
+        const inner = planets[i - 1];
+        const outer = planets[i];
+        if (!inner || !outer || outer.id === 'pluto') continue;
+        expect(band(outer).inner, `${inner.id}–${outer.id}`).toBeGreaterThan(band(inner).outer);
+      }
+    });
+  }
+
+  it('Übersicht reicht bis Neptun', () => {
+    const neptune = byId('neptune');
+    const reach = sceneDistance(0, distanceRange.get('neptune')?.max ?? 0);
+    expect(systemRadius(0)).toBeGreaterThan(reach + planetExtent(neptune, 0));
+    expect(systemRadius(1)).toBeGreaterThan(300);
+  });
+});
+
+describe('Maßstabswechsel', () => {
+  it('läuft weich von einer Stufe zur nächsten', () => {
+    const t = { from: 0, to: 2, startedAt: 1000 };
+    expect(scaleLevelAt(t, 1000)).toBe(0);
+    expect(scaleLevelAt(t, 1000 + SCALE_SECONDS_PER_LEVEL * 1000)).toBeCloseTo(1, 12);
+    expect(scaleLevelAt(t, 1000 + 2 * SCALE_SECONDS_PER_LEVEL * 1000)).toBe(2);
+    expect(scaleLevelAt(t, 99_999)).toBe(2);
+    expect(scaleLevelAt({ from: 1, to: 1, startedAt: 0 }, 5)).toBe(1);
   });
 });
 
@@ -71,12 +154,16 @@ describe('Kamera', () => {
     expect(Math.asin(10 / d) * 2).toBeCloseTo((45 * Math.PI) / 180, 9);
     // Hochformat braucht mehr Abstand
     expect(fitDistance(10, 45, 9 / 16)).toBeGreaterThan(d);
+    expect(overviewDistance(10, 45, 1)).toBeCloseTo(fitDistance(10, 45, 1) * 0.9, 12);
   });
 
   it('fliegt nah, aber nicht in den Planeten, im Hochformat etwas weiter weg', () => {
     expect(focusDistance(0.4, 45, 16 / 9)).toBeGreaterThan(0.4 * 2);
     expect(focusDistance(3, 45, 9 / 16)).toBeGreaterThan(focusDistance(3, 45, 16 / 9));
-    expect(focusDistance(0.01, 45, 1)).toBe(1.5);
+    // Auch bei echten Größen, wo die Erde nur 0,0004 Einheiten misst
+    const tiny = planetExtent(earth, 2);
+    expect(focusDistance(tiny, 45, 1)).toBeGreaterThan(tiny * 2);
+    expect(focusDistance(tiny, 45, 1)).toBeLessThan(tiny * 10);
   });
 
   it('verschiebt nur, wenn das Infofeld unten liegt', () => {

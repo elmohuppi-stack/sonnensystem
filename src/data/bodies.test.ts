@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planets, SYSTEM_EXTENT } from './bodies';
+import { planets } from './bodies';
 
 const byId = (id: string) => {
   const planet = planets.find((p) => p.id === id);
@@ -8,7 +8,7 @@ const byId = (id: string) => {
 };
 
 describe('Planetendaten', () => {
-  it('enthält die acht Planeten in Reihenfolge ihrer Entfernung', () => {
+  it('enthält die acht Planeten und Pluto in Reihenfolge ihrer Entfernung', () => {
     expect(planets.map((p) => p.id)).toEqual([
       'mercury',
       'venus',
@@ -18,7 +18,9 @@ describe('Planetendaten', () => {
       'saturn',
       'uranus',
       'neptune',
+      'pluto',
     ]);
+    expect(planets.filter((p) => p.kind === 'dwarf').map((p) => p.id)).toEqual(['pluto']);
     for (let i = 1; i < planets.length; i++) {
       const [inner, outer] = [planets[i - 1], planets[i]];
       expect(outer?.distanceFromSunMioKm).toBeGreaterThan(inner?.distanceFromSunMioKm ?? 0);
@@ -45,12 +47,9 @@ describe('Planetendaten', () => {
     }
   });
 
-  it('Ausdehnung schließt den äußersten Planeten ein', () => {
-    expect(SYSTEM_EXTENT).toBe(430);
-  });
-
-  it('jeder Planet hat eine Textur, nur Saturn einen Ring', () => {
+  it('jeder Körper hat eine Textur, nur Saturn einen Ring', () => {
     for (const planet of planets) expect(planet.display.texture).toMatch(/\.jpg$/);
+    expect(byId('pluto').display.textureCredit?.name).toBe('NASA/JHUAPL/SwRI');
     expect(planets.filter((p) => p.display.ring).map((p) => p.id)).toEqual(['saturn']);
   });
 });

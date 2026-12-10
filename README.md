@@ -2,34 +2,43 @@
 
 Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
-> **Stand:** 3D-Szene mit Texturen, Kameraflug und echten Daten (Phase 1). Wie
-> es weitergeht, steht in [PLAN.md](PLAN.md): als Nächstes echte
-> Planetenpositionen zu jedem Datum.
+> **Stand:** Echte Positionen zu jedem Datum zwischen 1600 und 2400, drei
+> Maßstäbe und Pluto (Phase 2). Wie es weitergeht, steht in
+> [PLAN.md](PLAN.md): als Nächstes Monde, Asteroidengürtel und Kometen.
 
 ## Funktionen
 
-- Sonne und acht Planeten in 3D, mit Texturen, Eigendrehung und echter
-  Achsneigung: Uranus liegt auf der Seite, Venus dreht sich rückwärts, Saturn
-  trägt seinen Ring in den echten Proportionen. Die Milchstraße bildet den
-  Hintergrund, die Sonne leuchtet.
-- Die Umlaufzeiten stehen im echten Verhältnis zueinander: Bei 1× dauert ein
-  Erdjahr etwa zehn Sekunden, ein Neptunjahr knapp eine halbe Stunde.
+- Sonne, acht Planeten und Pluto in 3D, mit Texturen. Die Milchstraße bildet
+  den Hintergrund, die Sonne leuchtet.
+- **Echte Positionen:** Jeder Körper steht dort, wo er zum angezeigten Datum
+  wirklich steht, auf seiner echten, elliptischen und geneigten Bahn. Die Werte
+  stimmen mit JPL Horizons auf besser als 0,01 % überein.
+- **Echte Ausrichtung:** Achsneigung und Drehwinkel nach IAU. Bei Echtzeit sieht
+  man, über welchem Ort der Erde gerade die Sonne steht. Uranus liegt auf der
+  Seite, Venus dreht sich rückwärts, Saturn trägt seinen Ring in den echten
+  Proportionen.
+- **Zeit:** Start ist heute. Unten stehen Datum, Uhrzeit und der Abstand zu
+  heute. Über das Datumsfeld springt man zu einem beliebigen Tag, „Jetzt“ führt
+  zurück. Das Tempo reicht von Echtzeit bis zehn Jahre pro Sekunde, auch
+  rückwärts.
+- **Drei Maßstäbe**, mit weichem Übergang:
+  - *Schön:* Abstände gestaucht, Planeten stark vergrößert, alles auf einen Blick.
+  - *Echte Abstände:* maßstabsgetreue Abstände, Planeten noch vergrößert.
+  - *Echte Größen:* alles maßstabsgetreu. Die Planeten sind dann winzige Punkte;
+    erst nach einem Klick sieht man sie, ruhig und scharf, aus der Nähe.
 - Ziehen dreht die Ansicht, Mausrad oder zwei Finger zoomen.
-- Ein Klick auf einen Planeten oder ein Eintrag in der Planetenliste lässt die
-  Kamera zum Planeten fliegen und ihm folgen, auch bei 100×. Dazu öffnet sich
-  ein Infofeld: Durchmesser, Entfernung zur Sonne, Umlaufzeit, Eigendrehung,
-  Mitteltemperatur und Zahl der Monde. Escape, ein Klick ins Leere oder das ✕
-  führen zurück zur Übersicht.
-- Unten gibt es Play/Pause, einen Geschwindigkeitsregler von 0,1× bis 100× und
-  die Stufen 0,5×, 1×, 10× und 100×.
-- Auf dem Handy ist die Planetenliste eine waagerechte Leiste, und der gewählte
-  Planet steht oberhalb des Infofelds.
+- Ein Klick auf einen Körper oder ein Eintrag in der Liste lässt die Kamera zu
+  ihm fliegen und ihm folgen. Dazu öffnet sich ein Infofeld: Durchmesser,
+  Entfernung zur Sonne, Umlaufzeit, Eigendrehung, Mitteltemperatur und Zahl der
+  Monde. Escape, ein Klick ins Leere oder das ✕ führen zurück zur Übersicht.
+- Auf dem Handy ist die Liste eine waagerechte Leiste, und der gewählte Körper
+  steht oberhalb des Infofelds.
 - Auf schwachen Geräten schaltet sich das Leuchten der Sonne ab, und die
   Auflösung sinkt.
 
-Abstände und Größen sind **nicht maßstabsgetreu**, die Eigendrehung ist stark
-verlangsamt (sonst würde sich die Erde bei 1× 36-mal pro Sekunde drehen). Die
-Startpositionen sind zufällig und entsprechen noch keinem echten Datum.
+Bei schnellem Zeitraffer dreht sich jeder Körper mit höchstens einer Umdrehung
+in vier Sekunden; sonst würde sich die Erde schon bei einem Tag pro Sekunde
+einmal pro Sekunde drehen und nur flimmern.
 
 ## Schnellstart
 
@@ -75,33 +84,44 @@ hier nennen.
 
 ```
 src/
-  data/bodies.ts      Planetendaten, Texturen, Quellen
-  sim/                Rechenkern ohne React und Three.js: Zeit, Bahnwinkel, Eigendrehung
-  scene/              3D-Szene (React Three Fiber): Sonne, Planeten, Ring, Bahnen, Kamera
-    layout.ts           Wo steht was (Szeneneinheiten, Positionen)
+  data/bodies.ts      Daten von Sonne, Planeten und Pluto, Texturen, Quellen
+  sim/                Rechenkern ohne React und Three.js
+    clock.ts            Datum (Tage seit J2000), Tempo, erlaubter Zeitraum
+    ephemeris.ts        Positionen, Bahnen und Ausrichtung aus astronomy-engine
+    rotation.ts         Eigendrehung für die Anzeige
+    fixtures/           Referenzwerte von JPL Horizons für die Tests
+  scene/              3D-Szene (React Three Fiber)
+    layout.ts           Maßstäbe: wo steht was, wie groß ist es
     camera.ts           Kameraabstände und Anflug, ohne Three.js gerechnet
-  ui/                 Oberfläche: Steuerung, Infofeld, Planetenliste, Ladeanzeige
-  store.ts            Gemeinsamer Zustand (zustand) und Simulationszeit
+    world.ts            Zustand pro Frame und schwebender Ursprung
+    SimClock.tsx        Rechnet jedes Frame Datum, Maßstab und Positionen
+    …                   Sonne, Planeten, Ring, Bahnen, Kamera, Effekte
+  ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Ladeanzeige
+  store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
 public/textures/      Texturen (2K)
 scripts/to-games.sh   Build in die Spielesammlung kopieren
 ```
 
-Drei Regeln halten den Code übersichtlich:
+Vier Regeln halten den Code übersichtlich:
 
-- **Eine Uhr für alles.** Die Simulation zählt vergangene Tage. Positionen
-  werden daraus berechnet und nicht Bild für Bild aufaddiert. So läuft sie auf
-  60-Hz- und 120-Hz-Displays gleich schnell.
+- **Eine Uhr für alles.** Die Simulation führt ein Datum. Alle Positionen werden
+  daraus berechnet und nicht Bild für Bild aufaddiert. So läuft sie auf 60-Hz-
+  und 120-Hz-Displays gleich, und jedes Datum lässt sich direkt anspringen.
 - **Pro Frame kein React-Rendern.** Positionen und Drehungen schreibt
-  `useFrame` direkt in die Three.js-Objekte. React rendert nur, wenn sich in der
-  Oberfläche etwas ändert, etwa die Auswahl.
+  `useFrame` direkt in die Three.js-Objekte, die Datumsanzeige schreibt direkt
+  ins DOM. React rendert nur, wenn sich in der Oberfläche etwas ändert.
+- **Schwebender Ursprung.** Der betrachtete Körper liegt im Nullpunkt der Grafik.
+  Bei echten Größen bliebe er sonst wegen der Rechengenauigkeit der Grafikkarte
+  nicht ruhig. Dazu kommt ein logarithmischer Tiefenpuffer.
 - **`sim/`, `scene/layout.ts` und `scene/camera.ts` kennen kein Three.js.** Sie
   sind reine Rechnungen und deshalb getestet.
 
 ## Technik
 
 React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Three.js 0.187 über React Three
-Fiber 9 mit drei und postprocessing, zustand, Vitest und Biome. Begründung und
+Fiber 9 mit drei und postprocessing, astronomy-engine für die Positionen,
+zustand, Vitest und Biome. Begründung und
 Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
 
 ## Daten und Texturen
@@ -110,11 +130,18 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
   (metrische Tabelle, Stand 13.11.2026) und sind unverändert übernommen. Die
   Beschreibungstexte sind eigene Formulierungen.
+- Positionen und Ausrichtungen berechnet
+  [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT). Geprüft
+  wird gegen [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
 - Die Texturen stammen von
   [Solar System Scope](https://www.solarsystemscope.com/textures/) und stehen
   unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sie liegen
-  unverändert in `public/textures/`. Die Namensnennung steht im Infofeld und
-  unten rechts auf großen Bildschirmen.
+  unverändert in `public/textures/`.
+- Pluto: globale Farbkarte der Sonde New Horizons
+  ([NASA/JHUAPL/SwRI](https://science.nasa.gov/resource/pluto-global-color-map/)).
+  Der Süden lag beim Vorbeiflug im Dunkeln und ist in der Karte schwarz; er ist
+  mit einem neutralen Ton gefüllt, und die Karte ist auf Länge 0° verschoben.
+- Die Namensnennung steht im Infofeld und unten rechts auf großen Bildschirmen.
 - Die Maße des Saturnrings (C-Ring innen bis A-Ring außen) sind aus den Radien in
   Kilometern berechnet, siehe `src/data/bodies.ts`.
 

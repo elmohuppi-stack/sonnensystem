@@ -1,83 +1,193 @@
-import { useId } from 'react';
-import { DAYS_PER_SECOND_AT_1X, sliderFromSpeed, speedFromSlider } from '../sim/clock';
-import { formatSpeed } from './format';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
+import {
+  MAX_UT,
+  MIN_UT,
+  msFromUt,
+  RATE_PRESETS,
+  rateFromSlider,
+  sliderFromRate,
+  utFromMs,
+} from '../sim/clock';
+import { jumpTo, simTime, useSim } from '../store';
+import { formatRate, formatRelative, formatTime, toDateInputValue } from './format';
 
-const PRESETS = [0.5, 1, 10, 100];
+const MIN_DATE = toDateInputValue(new Date(msFromUt(MIN_UT)));
+const MAX_DATE = toDateInputValue(new Date(msFromUt(MAX_UT)));
 
-interface ControlsProps {
-  playing: boolean;
-  onTogglePlaying: () => void;
-  speed: number;
-  onSpeedChange: (speed: number) => void;
-}
+const BUTTON =
+  'flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-blue-400';
 
-export function Controls({ playing, onTogglePlaying, speed, onSpeedChange }: ControlsProps) {
+/** Datum und Wiedergabe. Die Leiste meldet ihre Höhe, damit das Infofeld darüber passt. */
+export function Controls() {
+  const playing = useSim((s) => s.playing);
+  const rate = useSim((s) => s.rate);
+  const reverse = useSim((s) => s.reverse);
+  const { togglePlaying, setRate, toggleReverse } = useSim.getState();
   const sliderId = useId();
-  const secondsPerYear = Math.round(365.25 / DAYS_PER_SECOND_AT_1X);
+  const dateId = useId();
+  const panel = useRef<HTMLFieldSetElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
+  const time = useRef<HTMLSpanElement>(null);
+  const relative = useRef<HTMLSpanElement>(null);
+
+  // Datum, Uhrzeit und Abstand zu heute ändern sich jedes Frame. Sie werden direkt ins
+  // DOM geschrieben, nur wenn sich der Text ändert, statt React neu rendern zu lassen.
+  useEffect(() => {
+    let frame = 0;
+    const tick = () => {
+      const date = new Date(msFromUt(simTime.ut));
+      const input = dateInput.current;
+      // Nicht überschreiben, während jemand ein Datum eintippt
+      if (input && document.activeElement !== input) {
+        const value = toDateInputValue(date);
+        if (input.value !== value) input.value = value;
+      }
+      setText(time.current, formatTime(date));
+      setText(relative.current, formatRelative(simTime.ut - utFromMs(Date.now())));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--controls-h', `${el.offsetHeight}px`);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const onDateChange = (value: string) => {
+    const [y, m, d] = value.split('-').map(Number);
+    if (!y || !m || !d) return;
+    // Uhrzeit beibehalten, nur den Tag wechseln
+    const next = new Date(msFromUt(simTime.ut));
+    next.setFullYear(y, m - 1, d);
+    jumpTo(utFromMs(next.getTime()));
+  };
 
   return (
-    <fieldset className="absolute bottom-4 left-1/2 z-10 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-3xl border border-white/10 bg-black/60 px-4 py-3 backdrop-blur-md md:rounded-full md:px-5">
-      <legend className="sr-only">Wiedergabe</legend>
-      <button
-        type="button"
-        onClick={onTogglePlaying}
-        aria-label={playing ? 'Anhalten' : 'Abspielen'}
-        title={playing ? 'Anhalten' : 'Abspielen'}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-blue-400"
-      >
-        {playing ? (
-          <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-        ) : (
-          <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        )}
-      </button>
+    <fieldset
+      ref={panel}
+      className="absolute bottom-3 left-1/2 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-2 rounded-3xl border border-white/10 bg-black/60 px-3 py-2.5 backdrop-blur-md md:bottom-4 md:px-5 md:py-3"
+    >
+      <legend className="sr-only">Zeit</legend>
 
-      <div className="flex items-center gap-2">
-        <label htmlFor={sliderId} className="sr-only text-xs text-gray-400 sm:not-sr-only">
-          Geschwindigkeit
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <label htmlFor={dateId} className="sr-only">
+          Datum
         </label>
         <input
-          id={sliderId}
-          type="range"
-          min={0}
-          max={1}
-          step={0.001}
-          value={sliderFromSpeed(speed)}
-          onChange={(e) => onSpeedChange(speedFromSlider(Number(e.target.value)))}
-          aria-valuetext={formatSpeed(speed)}
-          title={`Bei 1× dauert ein Erdjahr etwa ${secondsPerYear} Sekunden`}
-          className="speed-slider w-24"
+          ref={dateInput}
+          id={dateId}
+          type="date"
+          min={MIN_DATE}
+          max={MAX_DATE}
+          onChange={(e) => onDateChange(e.target.value)}
+          className="rounded-md bg-white/10 px-2 py-1 font-mono text-sm text-white scheme-dark focus-visible:outline-2 focus-visible:outline-blue-400"
         />
-        <output htmlFor={sliderId} className="w-12 font-mono text-xs text-blue-300">
-          {formatSpeed(speed)}
-        </output>
+        <span ref={time} className="font-mono text-xs text-gray-400" />
+        <span ref={relative} className="text-xs text-blue-300" />
+        <button
+          type="button"
+          onClick={() => jumpTo(utFromMs(Date.now()))}
+          title="Zum heutigen Datum springen"
+          className="rounded-md bg-white/10 px-2 py-1 text-xs transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-blue-400"
+        >
+          Jetzt
+        </button>
       </div>
 
-      <div className="flex gap-1">
-        {PRESETS.map((preset) => {
-          const active = Math.abs(speed - preset) / preset < 0.02;
-          return (
-            <button
-              type="button"
-              key={preset}
-              onClick={() => onSpeedChange(preset)}
-              aria-pressed={active}
-              className={`rounded-md px-2 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
-                active
-                  ? 'bg-blue-500/40 text-blue-200'
-                  : 'bg-white/5 text-gray-400 hover:bg-white/10'
-              }`}
-            >
-              {formatSpeed(preset)}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={toggleReverse}
+            aria-pressed={reverse}
+            aria-label="Rückwärts"
+            title={reverse ? 'Zeit läuft rückwärts' : 'Zeit rückwärts laufen lassen'}
+            className={`${BUTTON} ${reverse ? 'bg-blue-500/40 text-blue-100' : 'bg-white/10 hover:bg-white/20'}`}
+          >
+            <Icon>
+              <path d="M11 6v12L3 12zM21 6v12l-8-6z" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            onClick={togglePlaying}
+            aria-label={playing ? 'Anhalten' : 'Abspielen'}
+            title={playing ? 'Anhalten' : 'Abspielen'}
+            className={`${BUTTON} bg-white/10 hover:bg-white/20`}
+          >
+            {playing ? (
+              <Icon>
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </Icon>
+            ) : (
+              <Icon>
+                <path d={reverse ? 'M16 5v14L5 12z' : 'M8 5v14l11-7z'} />
+              </Icon>
+            )}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label htmlFor={sliderId} className="sr-only text-xs text-gray-400 sm:not-sr-only">
+            Tempo
+          </label>
+          <input
+            id={sliderId}
+            type="range"
+            min={0}
+            max={1}
+            step={0.001}
+            value={sliderFromRate(rate)}
+            onChange={(e) => setRate(rateFromSlider(Number(e.target.value)))}
+            aria-valuetext={formatRate(rate)}
+            className="speed-slider w-24 sm:w-28"
+          />
+          <output htmlFor={sliderId} className="w-20 font-mono text-xs text-blue-300">
+            {formatRate(rate)}
+          </output>
+        </div>
+
+        <div className="flex gap-1">
+          {RATE_PRESETS.map((preset) => {
+            const active = Math.abs(rate - preset) / preset < 0.02;
+            return (
+              <button
+                type="button"
+                key={preset}
+                onClick={() => setRate(preset)}
+                aria-pressed={active}
+                className={`rounded-md px-2 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
+                  active
+                    ? 'bg-blue-500/40 text-blue-200'
+                    : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                }`}
+              >
+                {formatRate(preset)}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </fieldset>
   );
+}
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function setText(el: HTMLElement | null, text: string) {
+  if (el && el.textContent !== text) el.textContent = text;
 }

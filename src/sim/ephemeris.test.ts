@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { utFromMs } from './clock';
+import {
+  eclipticToScene,
+  helioEcliptic,
+  orientation,
+  sampleOrbit,
+  spinDirection,
+  type Vec3,
+} from './ephemeris';
+import horizons from './fixtures/horizons.json';
+
+const JD_J2000 = 2451545.0;
+const length = (v: Vec3) => Math.hypot(v.x, v.y, v.z);
+const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
+const angleDeg = (a: Vec3, b: Vec3) =>
+  (Math.acos(dot(a, b) / (length(a) * length(b))) * 180) / Math.PI;
+const UP: Vec3 = { x: 0, y: 1, z: 0 };
+
+describe('Positionen gegen JPL Horizons', () => {
+  // Ziel aus dem Plan: 1 %. Tatsächlich liegt die Abweichung unter 0,01 %; der Test
+  // prüft 0,1 %, damit eine Verschlechterung früh auffällt.
+  const vectors = horizons.vectors as Record<
+    string,
+    { jd: number; x: number; y: number; z: number }[]
+  >;
+  for (const [id, rows] of Object.entries(vectors)) {
+    it(`${id}: 1900 bis 2100 auf 0,1 % genau`, () => {
+      expect(rows.length).toBe(6);
+      for (const row of rows) {
+        const p = helioEcliptic(id, row.jd - JD_J2000);
+        const error = Math.hypot(p.x - row.x, p.y - row.y, p.z - row.z) / length(row);
+        expect(error, `${id} JD ${row.jd}`).toBeLessThan(0.001);
+      }
+    });
+  }
+});
+
+describe('Referenzwerte', () => {
+  it('Erde: Perihel Anfang Januar 2026 bei rund 0,983 AE', () => {
+    let best = { ut: 0, r: Number.POSITIVE_INFINITY };
+    const start = utFromMs(Date.UTC(2025, 11, 20));
+    for (let h = 0; h < 30 * 24; h++) {
+      const ut = start + h / 24;
+      const r = length(helioEcliptic('earth', ut));
+      if (r < best.r) best = { ut, r };
+    }
+    expect(best.r).toBeCloseTo(0.9833, 3);
+    const date = new Date(Date.UTC(2000, 0, 1, 12) + best.ut * 86_400_000);
+    expect(date.getUTCMonth()).toBe(0);
+    expect(date.getUTCDate()).toBeGreaterThanOrEqual(2);
+    expect(date.getUTCDate()).toBeLessThanOrEqual(4);
+  });
+
+  it('Mars-Opposition am 16. Januar 2025: Erde und Mars auf gleicher Länge', () => {
+    const longitudeGap = (ms: number) => {
+      const ut = utFromMs(ms);
+      const e = helioEcliptic('earth', ut);
+      const m = helioEcliptic('mars', ut);
+      const gap = Math.abs(Math.atan2(e.y, e.x) - Math.atan2(m.y, m.x)) * (180 / Math.PI);
+      return Math.min(gap, 360 - gap);
+    };
+    expect(longitudeGap(Date.UTC(2025, 0, 16, 2))).toBeLessThan(0.3);
+    expect(longitudeGap(Date.UTC(2025, 0, 6))).toBeGreaterThan(2);
+    expect(longitudeGap(Date.UTC(2025, 0, 26))).toBeGreaterThan(2);
+  });
+});
+
+describe('Szenenachsen', () => {
+  it('ekliptischer Norden ist +y, die Bahnen laufen gegen den Uhrzeigersinn', () => {
+    expect(eclipticToScene({ x: 0, y: 0, z: 1 })).toEqual({ x: 0, y: 1, z: -0 });
+    // Ekliptische Länge 90° liegt in der Szene bei −z: von oben (+y) gesehen links herum
+    expect(eclipticToScene({ x: 0, y: 1, z: 0 })).toEqual({ x: 0, y: 0, z: -1 });
+  });
+
+  it('tastet einen Umlauf um das Datum ab', () => {
+    const samples = sampleOrbit('mars', 687, 9000, 100);
+    expect(samples.length).toBe(300);
+    const first = helioEcliptic('mars', 9000 - 687 / 2);
+    expect(samples[0]).toBeCloseTo(first.x, 12);
+    expect(samples[2]).toBeCloseTo(first.z, 12);
+  });
+});
+
+describe('Ausrichtung', () => {
+  const at = (iso: string) => utFromMs(Date.parse(iso));
+
+  it('liefert ein rechtshändiges Achsenkreuz', () => {
+    const o = orientation('saturn', at('2026-06-01T00:00:00Z'));
+    for (const axis of [o.xAxis, o.yAxis, o.zAxis]) expect(length(axis)).toBeCloseTo(1, 9);
+    expect(dot(o.xAxis, o.yAxis)).toBeCloseTo(0, 9);
+    expect(dot(o.yAxis, o.zAxis)).toBeCloseTo(0, 9);
+    const cross = {
+      x: o.xAxis.y * o.yAxis.z - o.xAxis.z * o.yAxis.y,
+      y: o.xAxis.z * o.yAxis.x - o.xAxis.x * o.yAxis.z,
+      z: o.xAxis.x * o.yAxis.y - o.xAxis.y * o.yAxis.x,
+    };
+    expect(dot(cross, o.zAxis)).toBeCloseTo(1, 9);
+  });
+
+  it('neigt die Achsen wie in echt gegen die Ekliptik', () => {
+    const ut = at('2026-01-01T00:00:00Z');
+    // Achsneigung zählt nach der Rechte-Hand-Regel: Um diesen Pol dreht sich der Körper
+    // links herum. Bei Venus und Uranus ist das der IAU-Südpol.
+    const tilt = (id: string) => {
+      const { yAxis } = orientation(id, ut);
+      const d = spinDirection(id);
+      return angleDeg({ x: yAxis.x * d, y: yAxis.y * d, z: yAxis.z * d }, UP);
+    };
+    expect(tilt('earth')).toBeCloseTo(23.44, 1);
+    // Gegen die Ekliptik statt gegen die eigene Bahn, daher etwas Spielraum
+    expect(Math.abs(tilt('uranus') - 97.8)).toBeLessThan(1.5);
+    expect(Math.abs(tilt('venus') - 177.4)).toBeLessThan(4);
+    expect(Math.abs(tilt('pluto') - 119.5)).toBeLessThan(18);
+  });
+
+  it('Erde: Ende Juni neigt sich der Nordpol zur Sonne, Ende Dezember weg', () => {
+    for (const [iso, sign] of [
+      ['2026-06-21T12:00:00Z', 1],
+      ['2026-12-21T12:00:00Z', -1],
+    ] as const) {
+      const ut = at(iso);
+      const toSun = eclipticToScene(helioEcliptic('earth', ut));
+      toSun.x *= -1;
+      toSun.y *= -1;
+      toSun.z *= -1;
+      const tilt = dot(orientation('earth', ut).yAxis, toSun) / length(toSun);
+      expect(tilt * sign).toBeCloseTo(Math.sin((23.44 * Math.PI) / 180), 2);
+    }
+  });
+
+  it('Erde: Um 12 Uhr UT steht die Sonne ungefähr über Greenwich', () => {
+    const ut = at('2026-03-20T12:00:00Z');
+    const o = orientation('earth', ut);
+    // Nullmeridian am Äquator nach der Drehung um W
+    const meridian = {
+      x: Math.cos(o.spin) * o.xAxis.x - Math.sin(o.spin) * o.zAxis.x,
+      y: Math.cos(o.spin) * o.xAxis.y - Math.sin(o.spin) * o.zAxis.y,
+      z: Math.cos(o.spin) * o.xAxis.z - Math.sin(o.spin) * o.zAxis.z,
+    };
+    const p = eclipticToScene(helioEcliptic('earth', ut));
+    const toSun = { x: -p.x, y: -p.y, z: -p.z };
+    // Zeitgleichung (rund 7 Minuten im März) und Deklination nahe 0°
+    expect(angleDeg(meridian, toSun)).toBeLessThan(5);
+  });
+
+  it('kennt die Drehrichtung', () => {
+    expect(spinDirection('earth')).toBe(1);
+    expect(spinDirection('venus')).toBe(-1);
+    expect(spinDirection('uranus')).toBe(-1);
+    expect(spinDirection('sun')).toBe(1);
+  });
+});

@@ -16,11 +16,12 @@ interface InfoPanelProps {
 export function InfoPanel({ planet, onClose }: InfoPanelProps) {
   const titleId = `info-${planet.id}`;
   const { color } = planet.display;
+  const credit = planet.display.textureCredit ?? TEXTURE_CREDIT;
 
   return (
     <aside
       aria-labelledby={titleId}
-      className="animate-fade-in absolute inset-x-2 bottom-30 z-20 max-h-[45%] overflow-y-auto rounded-2xl border border-white/10 bg-black/75 p-3 backdrop-blur-xl sm:inset-x-4 sm:p-5 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100%-8rem)] md:w-80"
+      className="animate-fade-in absolute inset-x-2 bottom-[calc(var(--controls-h,7rem)+1.25rem)] z-20 max-h-[45%] overflow-y-auto rounded-2xl border border-white/10 bg-black/75 p-3 backdrop-blur-xl sm:inset-x-4 sm:p-5 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100%-8rem)] md:w-80"
     >
       <div className="mb-2 flex items-center justify-between sm:mb-3">
         <div className="flex items-center gap-3">
@@ -34,8 +35,9 @@ export function InfoPanel({ planet, onClose }: InfoPanelProps) {
             <h2 id={titleId} className="text-lg font-bold sm:text-xl">
               {planet.name}
             </h2>
-            <p className="text-xs text-gray-400" lang="en">
-              {planet.nameEn}
+            <p className="text-xs text-gray-400">
+              {planet.kind === 'dwarf' && 'Zwergplanet · '}
+              <span lang="en">{planet.nameEn}</span>
             </p>
           </div>
         </div>
@@ -91,23 +93,27 @@ export function InfoPanel({ planet, onClose }: InfoPanelProps) {
         </a>
         {' · Textur: '}
         <a
-          href={TEXTURE_CREDIT.url}
+          href={credit.url}
           target="_blank"
           rel="noreferrer"
           className="underline hover:text-gray-300"
         >
-          {TEXTURE_CREDIT.name}
-        </a>{' '}
-        (
-        <a
-          href={TEXTURE_CREDIT.licenseUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="underline hover:text-gray-300"
-        >
-          {TEXTURE_CREDIT.license}
+          {credit.name}
         </a>
-        )
+        {credit.license && credit.licenseUrl && (
+          <>
+            {' ('}
+            <a
+              href={credit.licenseUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-gray-300"
+            >
+              {credit.license}
+            </a>
+            )
+          </>
+        )}
       </p>
     </aside>
   );

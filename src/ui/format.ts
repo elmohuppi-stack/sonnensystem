@@ -1,4 +1,4 @@
-const DAYS_PER_YEAR = 365.25;
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, REAL_TIME } from '../sim/clock';
 
 function number(value: number, maxFractionDigits: number, minFractionDigits = 0): string {
   return new Intl.NumberFormat('de-DE', {
@@ -37,7 +37,53 @@ export function formatTemperature(celsius: number): string {
   return `${number(celsius, 0).replace('-', '−')} °C`;
 }
 
-/** 0.1 → „0,1×“, 10 → „10×“ */
-export function formatSpeed(speed: number): string {
-  return `${number(speed, speed < 10 ? 1 : 0)}×`;
+const RATE_UNITS = [
+  { days: DAYS_PER_YEAR, one: 'Jahr', many: 'Jahre' },
+  { days: DAYS_PER_MONTH, one: 'Monat', many: 'Monate' },
+  { days: 7, one: 'Woche', many: 'Wochen' },
+  { days: 1, one: 'Tag', many: 'Tage' },
+  { days: 1 / 24, one: 'Std.', many: 'Std.' },
+  { days: 1 / 1440, one: 'Min.', many: 'Min.' },
+  { days: REAL_TIME, one: 'Sek.', many: 'Sek.' },
+] as const;
+
+/** Zeitfaktor in Tagen pro Sekunde: 1 → „1 Tag/s“, 3652.5 → „10 Jahre/s“, 1/86400 → „Echtzeit“ */
+export function formatRate(daysPerSecond: number): string {
+  if (Math.abs(daysPerSecond / REAL_TIME - 1) < 0.02) return 'Echtzeit';
+  // Kleine Toleranz, damit 30,4 Tage als „1 Monat“ zählen und nicht als „4,3 Wochen“
+  const unit =
+    RATE_UNITS.find((u) => daysPerSecond >= u.days * 0.995) ?? RATE_UNITS[RATE_UNITS.length - 1];
+  if (!unit) return '';
+  const value = daysPerSecond / unit.days;
+  const text = number(value, value < 10 ? 1 : 0);
+  return `${text} ${text === '1' ? unit.one : unit.many}/s`;
+}
+
+const relativeAuto = new Intl.RelativeTimeFormat('de-DE', { numeric: 'auto' });
+const relativeNumeric = new Intl.RelativeTimeFormat('de-DE', { numeric: 'always' });
+
+/** Abstand zu heute: „jetzt“, „morgen“, „vor 3 Tagen“, „in 2 Monaten“, „vor 1,5 Jahren“ */
+export function formatRelative(deltaDays: number): string {
+  const abs = Math.abs(deltaDays);
+  if (abs < 1 / 24) return 'jetzt';
+  if (abs < 1) return relativeNumeric.format(Math.round(deltaDays * 24), 'hour');
+  if (abs < 45) return relativeAuto.format(Math.round(deltaDays), 'day');
+  if (abs < DAYS_PER_YEAR) {
+    return relativeNumeric.format(Math.round(deltaDays / DAYS_PER_MONTH), 'month');
+  }
+  const years = deltaDays / DAYS_PER_YEAR;
+  const rounded = Math.abs(years) < 10 ? Math.round(years * 10) / 10 : Math.round(years);
+  return relativeNumeric.format(rounded, 'year');
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Wert für `<input type="date">` in Ortszeit: „2026-12-10“ */
+export function toDateInputValue(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Uhrzeit in Ortszeit: „14:05 Uhr“ */
+export function formatTime(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())} Uhr`;
 }

@@ -19,7 +19,11 @@ export function SolarCanvas() {
   return (
     <Canvas
       dpr={quality === 'high' ? [1, 2] : 1}
-      camera={{ fov: 45, near: 0.1, far: 2000, position: [0, 70, 50] }}
+      // Bei echten Größen geht die Kamera bis auf Tausendstel Einheiten an einen Planeten
+      // heran, die Übersicht reicht aber über 1000 Einheiten. Ein logarithmischer
+      // Tiefenpuffer hält Vorder- und Hintergrund trotzdem auseinander.
+      gl={{ logarithmicDepthBuffer: true }}
+      camera={{ fov: 45, near: 1e-5, far: 1e5, position: [0, 70, 50] }}
       onPointerMissed={() => select(null)}
       fallback={<WebGLFallback />}
     >

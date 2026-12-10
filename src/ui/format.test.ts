@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, MAX_RATE, REAL_TIME } from '../sim/clock';
 import {
   formatKm,
   formatMioKm,
   formatOrbitalPeriod,
+  formatRate,
+  formatRelative,
   formatRotationPeriod,
-  formatSpeed,
   formatTemperature,
+  formatTime,
+  toDateInputValue,
 } from './format';
 
 describe('Formatierung', () => {
@@ -38,9 +42,32 @@ describe('Formatierung', () => {
     expect(formatTemperature(-65)).toBe('−65 °C');
   });
 
-  it('Geschwindigkeit', () => {
-    expect(formatSpeed(0.5)).toBe('0,5×');
-    expect(formatSpeed(1)).toBe('1×');
-    expect(formatSpeed(100)).toBe('100×');
+  it('Zeitfaktor in der passenden Einheit, Einzahl und Mehrzahl', () => {
+    expect(formatRate(REAL_TIME)).toBe('Echtzeit');
+    expect(formatRate(2 * REAL_TIME)).toBe('2 Sek./s');
+    expect(formatRate(1 / 24)).toBe('1 Std./s');
+    expect(formatRate(1)).toBe('1 Tag/s');
+    expect(formatRate(2.5)).toBe('2,5 Tage/s');
+    expect(formatRate(7)).toBe('1 Woche/s');
+    expect(formatRate(DAYS_PER_MONTH)).toBe('1 Monat/s');
+    expect(formatRate(30.4)).toBe('1 Monat/s');
+    expect(formatRate(DAYS_PER_YEAR)).toBe('1 Jahr/s');
+    expect(formatRate(MAX_RATE)).toBe('10 Jahre/s');
+  });
+
+  it('Abstand zu heute', () => {
+    expect(formatRelative(0)).toBe('jetzt');
+    expect(formatRelative(0.25)).toBe('in 6 Stunden');
+    expect(formatRelative(1)).toBe('morgen');
+    expect(formatRelative(-3)).toBe('vor 3 Tagen');
+    expect(formatRelative(2 * DAYS_PER_MONTH)).toBe('in 2 Monaten');
+    expect(formatRelative(-1.5 * DAYS_PER_YEAR)).toBe('vor 1,5 Jahren');
+    expect(formatRelative(74.4 * DAYS_PER_YEAR)).toBe('in 74 Jahren');
+  });
+
+  it('Datum für das Datumsfeld und Uhrzeit, in Ortszeit', () => {
+    const date = new Date(2025, 0, 6, 9, 5);
+    expect(toDateInputValue(date)).toBe('2025-01-06');
+    expect(formatTime(date)).toBe('09:05 Uhr');
   });
 });

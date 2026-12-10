@@ -149,8 +149,8 @@ scripts/             Datenabruf (JPL), Texturen verkleinern
 3. **Eine Uhr für alles.** Positionen werden aus der Simulationszeit berechnet
    und nicht als Winkel aufaddiert. Damit funktionieren Sprünge und
    Rückwärtslauf, und die Bildrate spielt keine Rolle.
-4. **Einheiten:** Intern rechnen wir mit km und Julianischem Datum. In
-   Szeneneinheiten umgerechnet wird nur in `scale.ts`.
+4. **Einheiten:** Intern rechnen wir mit AE und Tagen seit J2000. In
+   Szeneneinheiten umgerechnet wird nur in `scene/layout.ts`.
 5. **Präzision bei großen Abständen:** Die Szene wird relativ zum Kameraziel
    verschoben (floating origin), dazu kommt ein logarithmischer Tiefenpuffer.
 6. **Daten nennen ihre Quelle**, zum Beispiel das NASA Planetary Fact Sheet.
@@ -253,24 +253,70 @@ vorhanden.
 - Hinweis in der Konsole „THREE.Clock … deprecated“ kommt aus React Three Fiber,
   nicht aus unserem Code.
 
-### Phase 2 – Echte Zeit, echte Bahnen
+### Phase 2 – Echte Zeit, echte Bahnen ✅ umgesetzt am 10.12.2026
 
 Ziel: aus der Animation wird ein Werkzeug.
 
-- [ ] `clock.ts`: Simulationsdatum, Zeitfaktor von −1 Jahr/s bis +1 Jahr/s,
-      Pause, „Jetzt“-Taste, Datumswahl
-- [ ] `ephemeris.ts`: Planetenpositionen aus `HelioVector`, Rotation aus
+- [x] `clock.ts`: Simulationsdatum, Zeitfaktor vorwärts und rückwärts, Pause,
+      „Jetzt“-Taste, Datumswahl
+- [x] `ephemeris.ts`: Planetenpositionen aus `HelioVector`, Rotation aus
       `RotationAxis`
-- [ ] Elliptische Bahnlinien: Positionen über eine Umlaufzeit abtasten
-- [ ] Maßstabsmodi: **Schön** (Abstände gestaucht, Körper vergrößert),
+- [x] Elliptische Bahnlinien: Positionen über eine Umlaufzeit abtasten
+- [x] Maßstabsmodi: **Schön** (Abstände gestaucht, Körper vergrößert),
       **Echte Abstände**, **Echte Größen**, mit weichem Übergang
-- [ ] Pluto dazu
-- [ ] Anzeige von Datum und Tagen seit Start
-- [ ] Tests gegen Referenzwerte: Erde Anfang Januar im Perihel bei rund 0,983 AE,
+- [x] Pluto dazu
+- [x] Anzeige des Datums (statt „Tage seit Start“: Abstand zu heute)
+- [x] Tests gegen Referenzwerte: Erde Anfang Januar im Perihel bei rund 0,983 AE,
       Mars-Opposition am 16.01.2025
 
 **Fertig, wenn:** Die Positionen für ein beliebiges Datum zwischen 1900 und 2100
 auf 1 % genau mit JPL Horizons übereinstimmen.
+
+**Ergebnis und Abweichungen**
+
+- **Genauigkeit:** Gegen JPL Horizons (heliozentrisch, Ekliptik J2000, sechs
+  Daten von 1900 bis 2100, alle neun Körper) weicht astronomy-engine um höchstens
+  0,0095 % ab. Der Test prüft 0,1 %, damit eine Verschlechterung früh auffällt.
+  Die Referenzwerte liegen in `src/sim/fixtures/horizons.json`.
+- **Zeitfaktor:** von Echtzeit bis zehn Jahre pro Sekunde (statt ±1 Jahr/s),
+  logarithmischer Regler, Stufen Echtzeit, 1 Tag/s, 1 Monat/s und 1 Jahr/s.
+  Rückwärts ist ein eigener Schalter. Start: heute, 1 Monat/s. Erlaubt ist 1600
+  bis 2400; am Rand hält die Uhr an.
+- **Datumsanzeige:** Das Datumsfeld ist zugleich Anzeige und Auswahl. Daneben
+  stehen Uhrzeit (Ortszeit) und der Abstand zu heute („in 5 Monaten“). Datum und
+  Uhrzeit schreibt eine eigene Schleife direkt ins DOM, ohne React zu rendern.
+- **Ausrichtung:** Pol und Drehwinkel kommen aus `RotationAxis` nach IAU. Bis
+  0,25 Umdrehungen pro Sekunde zeigt die Szene den echten Winkel: Bei Echtzeit
+  steht die Sonne über dem richtigen Ort der Erde (Test: um 12 Uhr UT über
+  Greenwich). Schneller dreht sich jeder Körper mit 0,25 Umdrehungen pro Sekunde
+  weiter. Das ersetzt die Verlangsamung um den Faktor 180 aus Phase 1.
+- **Maßstab:** Übergänge laufen über eine Stufe von 0 bis 2, Schön → Echte
+  Größen also über Echte Abstände. Abstände werden linear, Größen logarithmisch
+  überblendet, 1,6 s pro Stufe. Die Kamera nimmt den eigenen Zoom im selben
+  Verhältnis mit. Bei „Schön“ werden die echten Entfernungen stückweise linear
+  auf die bisherigen Bahnradien abgebildet; die Richtung bleibt echt. Saturn,
+  Uranus und Neptun liegen dafür etwas weiter außen (33, 41, 45 statt 31, 37,
+  42), sonst berührten sich Jupiter und Saturn mit Ring auf den elliptischen
+  Bahnen. Ein Test prüft das für „Schön“ und „Echte Abstände“.
+- **Floating origin und logarithmischer Tiefenpuffer** sind jetzt nötig und
+  eingebaut: Bei echten Größen misst die Erde 0,0004 Einheiten, Pluto ist 400
+  entfernt. Die Kamera blickt immer auf den Nullpunkt, der Ursprung wandert zum
+  gewählten Körper.
+- **Bahnlinien** werden alle zehn Jahre Simulationszeit neu abgetastet (512
+  Punkte) und blenden aus, wenn die Kamera so nah ist, dass man die Abweichung
+  des Linienzugs von der echten Bahn sähe.
+- **Kleine Körper sichtbar halten:** Jeder Körper hat einen Punkt in seiner
+  Farbe, der auch bei Größen unter einem Pixel sichtbar bleibt, und eine
+  Trefferfläche von mindestens 3 % des Kameraabstands. Außer bei „Schön“
+  stehen die Namen dauerhaft im Bild, außer wenn der Planet zu nah an der Sonne
+  erscheint.
+- **Pluto:** Daten aus dem NASA Pluto Fact Sheet. Textur: globale Farbkarte von
+  New Horizons (NASA/JHUAPL/SwRI). Der damals dunkle Süden ist mit einem
+  neutralen Ton gefüllt, die Karte auf Länge 0° verschoben.
+- **Datenmenge:** JS 1,42 MB (405 KB gzip, +26 KB für astronomy-engine),
+  Texturen 4,5 MB.
+- **Noch offen:** Messung der Bildrate auf echten Geräten (siehe Phase 1). In
+  Headless-Chrome lief es diesmal mit 60 fps, auch bei echten Größen.
 
 ### Phase 3 – Mehr Himmelskörper
 
@@ -336,7 +382,7 @@ auf 1 % genau mit JPL Horizons übereinstimmen.
 | Risiko | Gegenmaßnahme |
 | --- | --- |
 | Leistung auf dem Handy (Shader, Partikel, große Texturen) | Qualitätsstufen, `PerformanceMonitor`, 2k-Texturen als Standard |
-| Rechenungenauigkeit bei großen Abständen | Floating origin und logarithmischer Tiefenpuffer ab Phase 1 |
+| Rechenungenauigkeit bei großen Abständen | Floating origin und logarithmischer Tiefenpuffer, eingebaut in Phase 2 |
 | astronomy-engine wird nicht mehr gepflegt | Gekapselt in `ephemeris.ts`, Ergebnisse durch Tests abgesichert |
 | R3F 9 bindet React an `<19.4` | React auf `~19.3` festlegen, zusammen mit R3F aktualisieren |
 | TypeScript 7 ist neu | Nur für die Typprüfung genutzt, zur Not zurück auf 6.0 |

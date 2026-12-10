@@ -1,37 +1,78 @@
 import { Html, useCursor } from '@react-three/drei';
-import { type ThreeEvent, useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
-import type { Group, Mesh } from 'three';
+import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
+import { useMemo, useRef } from 'react';
+import { BufferGeometry, Float32BufferAttribute, type Group, type Mesh, Vector3 } from 'three';
 import type { Planet as PlanetData } from '../data/bodies';
-import { DAYS_PER_SECOND_AT_1X } from '../sim/clock';
-import { degToRad, spinRadiansPerSecond } from '../sim/rotation';
-import { simTime, startAngles, useSim } from '../store';
-import { planetExtent, planetPosition, planetRadius } from './layout';
+import { useSim } from '../store';
 import { Ring } from './Ring';
+import { createSpinner } from './spin';
 import { useColorTexture } from './textures';
+import { placeRelative, world } from './world';
 
-/** Kleine Planeten bekommen eine größere unsichtbare Trefferfläche. */
-const HIT_PADDING = 0.8;
+/** Trefferfläche: mindestens dieser Anteil des Kameraabstands, also ein paar Pixel. */
+const HIT_FRACTION = 0.03;
+/** Punkt in Planetenfarbe, sichtbar auch wenn der Planet kleiner als ein Pixel ist. */
+const MARKER_PX = 3;
+/**
+ * Dauerhafte Namen weichen, solange der Planet im Bild so nah an der Sonne steht. Sonst
+ * überdecken sich bei echten Abständen die Namen der inneren Planeten.
+ */
+const LABEL_MIN_PX_FROM_SUN = 45;
+
+/** Ein Punkt im Ursprung, für die Markierung. */
+export function useMarkerGeometry() {
+  return useMemo(
+    () => new BufferGeometry().setAttribute('position', new Float32BufferAttribute([0, 0, 0], 3)),
+    [],
+  );
+}
 
 export function Planet({ planet }: { planet: PlanetData }) {
   const map = useColorTexture(planet.display.texture);
-  const orbitGroup = useRef<Group>(null);
+  const root = useRef<Group>(null);
+  const pole = useRef<Group>(null);
   const body = useRef<Mesh>(null);
+  const hit = useRef<Mesh>(null);
+  const labelAnchor = useRef<Group>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const screen = useMemo(() => ({ planet: new Vector3(), sun: new Vector3() }), []);
   const hovered = useSim((s) => s.hoveredId === planet.id);
   const selected = useSim((s) => s.selectedId === planet.id);
+  const alwaysLabel = useSim((s) => s.scaleMode !== 'schoen');
+  const dpr = useThree((s) => s.viewport.dpr);
+  const size = useThree((s) => s.size);
+  const marker = useMarkerGeometry();
+  const spin = useMemo(
+    () => createSpinner(planet.id, planet.rotationPeriodHours),
+    [planet.id, planet.rotationPeriodHours],
+  );
   useCursor(hovered);
+  // Der ausgewählte Körper braucht keinen Namen im Bild; das Infofeld nennt ihn.
+  const emphasized = hovered && !selected;
+  const showLabel = emphasized || (alwaysLabel && !selected);
 
-  const radius = planetRadius(planet);
-  const extent = planetExtent(planet);
-  const startAngle = startAngles.get(planet.id) ?? 0;
+  useFrame(({ camera }, delta) => {
+    const frame = world.bodies.get(planet.id);
+    if (!frame || !root.current || !pole.current || !body.current) return;
+    placeRelative(frame.pos, root.current.position);
+    pole.current.scale.setScalar(frame.radius);
+    spin(pole.current, body.current, delta);
+    const distance = camera.position.distanceTo(root.current.position);
+    hit.current?.scale.setScalar(Math.max(frame.extent * 1.3, distance * HIT_FRACTION));
+    labelAnchor.current?.position.set(0, frame.extent, 0);
 
-  useFrame((_, delta) => {
-    if (!orbitGroup.current || !body.current) return;
-    planetPosition(planet, startAngle, simTime.days, orbitGroup.current.position);
-    const { playing, speed } = useSim.getState();
-    if (playing) {
-      const rate = spinRadiansPerSecond(planet.rotationPeriodHours, DAYS_PER_SECOND_AT_1X * speed);
-      body.current.rotation.y += rate * delta;
+    if (label.current) {
+      let crowded = false;
+      if (!emphasized) {
+        screen.planet.copy(root.current.position).project(camera);
+        screen.sun.set(-world.origin.x, -world.origin.y, -world.origin.z).project(camera);
+        const px = Math.hypot(
+          ((screen.planet.x - screen.sun.x) * size.width) / 2,
+          ((screen.planet.y - screen.sun.y) * size.height) / 2,
+        );
+        crowded = px < LABEL_MIN_PX_FROM_SUN;
+      }
+      label.current.style.visibility = crowded ? 'hidden' : 'visible';
     }
   });
 
@@ -48,29 +89,45 @@ export function Planet({ planet }: { planet: PlanetData }) {
   };
 
   return (
-    <group ref={orbitGroup}>
-      {/* Achsneigung; über 90° heißt rückläufige Drehung (Venus, Uranus) */}
-      <group rotation={[0, 0, degToRad(planet.axialTiltDeg)]}>
+    <group ref={root}>
+      {/* Echte Lage der Drehachse, Größe je nach Maßstab; Kugel und Ring haben Radius 1 */}
+      <group ref={pole}>
         <mesh ref={body}>
-          <sphereGeometry args={[radius, 48, 24]} />
+          <sphereGeometry args={[1, 48, 24]} />
           <meshStandardMaterial map={map} roughness={1} metalness={0} />
         </mesh>
-        {planet.display.ring && <Ring ring={planet.display.ring} planetRadius={radius} />}
+        {planet.display.ring && <Ring ring={planet.display.ring} planetRadius={1} />}
       </group>
 
+      <points geometry={marker}>
+        <pointsMaterial
+          color={planet.display.color}
+          size={MARKER_PX * dpr}
+          sizeAttenuation={false}
+          depthWrite={false}
+        />
+      </points>
+
       {/* biome-ignore lint/a11y/noStaticElementInteractions: Three.js-Objekt, kein DOM-Element; per Tastatur geht es über die Planetenliste */}
-      <mesh onPointerOver={onPointerOver} onPointerOut={onPointerOut} onClick={onClick}>
-        <sphereGeometry args={[extent + HIT_PADDING, 16, 8]} />
+      <mesh ref={hit} onPointerOver={onPointerOver} onPointerOut={onPointerOut} onClick={onClick}>
+        <sphereGeometry args={[1, 16, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
 
-      {(hovered || selected) && (
-        <Html position={[0, extent + 0.5, 0]} center style={{ pointerEvents: 'none' }}>
-          <span className="rounded bg-black/50 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-white">
-            {planet.name}
-          </span>
-        </Html>
-      )}
+      <group ref={labelAnchor}>
+        {showLabel && (
+          <Html zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <span
+              ref={label}
+              className={`block -translate-x-1/2 -translate-y-full rounded px-1.5 py-0.5 text-xs whitespace-nowrap ${
+                emphasized ? 'bg-black/50 font-semibold text-white' : 'text-white/70'
+              }`}
+            >
+              {planet.name}
+            </span>
+          </Html>
+        )}
+      </group>
     </group>
   );
 }

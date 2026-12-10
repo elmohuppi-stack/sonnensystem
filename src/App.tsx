@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
-import { planets, TEXTURE_CREDIT } from './data/bodies';
+import { PLUTO_TEXTURE_CREDIT, planets, TEXTURE_CREDIT } from './data/bodies';
+import type { ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
 import { useSim } from './store';
 import { Controls } from './ui/Controls';
 import { InfoPanel } from './ui/InfoPanel';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PlanetList } from './ui/PlanetList';
+import { ScaleSwitch } from './ui/ScaleSwitch';
 
 const SAMMLUNG = {
   uebersicht: '../../index.html',
@@ -13,11 +15,16 @@ const SAMMLUNG = {
   datenschutz: '../../datenschutz.html',
 } as const;
 
+const SCALE_NOTE: Record<ScaleMode, string> = {
+  schoen: 'Abstände gestaucht, Planeten vergrößert',
+  abstand: 'Echte Abstände, Planeten vergrößert',
+  echt: 'Abstände und Größen maßstabsgetreu',
+};
+
 export default function App() {
-  const playing = useSim((s) => s.playing);
-  const speed = useSim((s) => s.speed);
   const selectedId = useSim((s) => s.selectedId);
-  const { togglePlaying, setSpeed, select } = useSim.getState();
+  const scaleMode = useSim((s) => s.scaleMode);
+  const { select, setScaleMode } = useSim.getState();
   const selected = planets.find((p) => p.id === selectedId) ?? null;
 
   useEffect(() => {
@@ -56,7 +63,7 @@ export default function App() {
           <span className="hidden sm:inline">
             Klicke auf einen Planeten · Ziehen dreht, Mausrad zoomt ·{' '}
           </span>
-          Abstände und Größen nicht maßstabsgetreu
+          {SCALE_NOTE[scaleMode]}
         </p>
       </header>
 
@@ -70,16 +77,14 @@ export default function App() {
         </div>
         <LoadingOverlay />
 
-        <PlanetList planets={planets} selectedId={selectedId} onSelect={select} />
+        <div className="absolute inset-x-2 top-2 z-10 flex flex-col items-start gap-1.5 md:inset-x-auto md:top-4 md:left-4 md:gap-2">
+          <PlanetList planets={planets} selectedId={selectedId} onSelect={select} />
+          <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />
+        </div>
 
         {selected && <InfoPanel planet={selected} onClose={() => select(null)} />}
 
-        <Controls
-          playing={playing}
-          onTogglePlaying={togglePlaying}
-          speed={speed}
-          onSpeedChange={setSpeed}
-        />
+        <Controls />
 
         <p className="absolute right-3 bottom-2 z-10 hidden text-[10px] text-gray-500 lg:block">
           Texturen:{' '}
@@ -89,6 +94,10 @@ export default function App() {
           ,{' '}
           <a href={TEXTURE_CREDIT.licenseUrl} className="underline hover:text-gray-300">
             {TEXTURE_CREDIT.license}
+          </a>
+          {' · Pluto: '}
+          <a href={PLUTO_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+            {PLUTO_TEXTURE_CREDIT.name}
           </a>
         </p>
       </main>

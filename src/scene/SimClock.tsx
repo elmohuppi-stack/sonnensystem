@@ -1,12 +1,21 @@
 import { useFrame } from '@react-three/fiber';
-import { advanceDays } from '../sim/clock';
-import { simTime, useSim } from '../store';
+import { advanceUt, atLimit } from '../sim/clock';
+import { signedRate, simTime, useSim } from '../store';
+import { updateWorld } from './world';
 
-/** Rechnet die Simulationszeit weiter, vor allen anderen Frame-Callbacks. */
+/**
+ * Rechnet Datum, Maßstab und Positionen weiter, vor allen anderen Frame-Callbacks.
+ * Am Rand des erlaubten Zeitraums hält die Uhr an.
+ */
 export function SimClock() {
   useFrame((_, delta) => {
-    const { playing, speed } = useSim.getState();
-    if (playing) simTime.days = advanceDays(simTime.days, delta * 1000, speed);
+    const state = useSim.getState();
+    const rate = signedRate(state);
+    if (rate !== 0) {
+      simTime.ut = advanceUt(simTime.ut, delta * 1000, rate);
+      if (atLimit(simTime.ut, rate)) state.pause();
+    }
+    updateWorld(simTime.ut, state.scaleMode, performance.now());
   }, -2);
   return null;
 }

@@ -10,13 +10,33 @@ export const FACT_SHEET = {
   asOf: '2026-11-13',
 } as const;
 
+export interface Credit {
+  name: string;
+  url: string;
+  license?: string;
+  licenseUrl?: string;
+}
+
 /** Texturen: Solar System Scope, CC BY 4.0. Die Dateien liegen in public/textures/. */
-export const TEXTURE_CREDIT = {
+export const TEXTURE_CREDIT: Credit = {
   name: 'Solar System Scope',
   url: 'https://www.solarsystemscope.com/textures/',
   license: 'CC BY 4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-} as const;
+};
+
+/**
+ * Pluto: globale Farbkarte von New Horizons. Der Süden war beim Vorbeiflug dunkel und
+ * ist in der Karte schwarz; wir haben ihn mit einem neutralen Ton gefüllt und die
+ * Karte auf Länge 0° zentriert.
+ */
+export const PLUTO_TEXTURE_CREDIT: Credit = {
+  name: 'NASA/JHUAPL/SwRI',
+  url: 'https://science.nasa.gov/resource/pluto-global-color-map/',
+};
+
+/** Astronomische Einheit in km (IAU 2012). */
+export const AU_KM = 149_597_870.7;
 
 export interface RingDisplay {
   texture: string;
@@ -33,11 +53,16 @@ export interface PlanetDisplay {
   /** Farbe für Liste, Infofeld und Ersatzdarstellung, solange die Textur lädt. */
   color: string;
   texture: string;
+  /** Nur nötig, wenn die Textur nicht von Solar System Scope stammt. */
+  textureCredit?: Credit;
   ring?: RingDisplay;
 }
 
+export type BodyKind = 'planet' | 'dwarf';
+
 export interface Planet {
   id: string;
+  kind: BodyKind;
   name: string;
   nameEn: string;
   diameterKm: number;
@@ -52,12 +77,17 @@ export interface Planet {
   meanTemperatureC: number;
   moons: number;
   description: string;
+  /**
+   * Darstellung im Maßstab „Schön“. Die Bahnradien sind so gewählt, dass sich Nachbarn
+   * auch auf ihren echten, elliptischen Bahnen nicht berühren (siehe layout.test.ts).
+   */
   display: PlanetDisplay;
 }
 
 export const planets: readonly Planet[] = [
   {
     id: 'mercury',
+    kind: 'planet',
     name: 'Merkur',
     nameEn: 'Mercury',
     diameterKm: 4879,
@@ -73,6 +103,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: 'venus',
+    kind: 'planet',
     name: 'Venus',
     nameEn: 'Venus',
     diameterKm: 12104,
@@ -88,6 +119,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: 'earth',
+    kind: 'planet',
     name: 'Erde',
     nameEn: 'Earth',
     diameterKm: 12756,
@@ -102,6 +134,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: 'mars',
+    kind: 'planet',
     name: 'Mars',
     nameEn: 'Mars',
     diameterKm: 6792,
@@ -117,6 +150,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: 'jupiter',
+    kind: 'planet',
     name: 'Jupiter',
     nameEn: 'Jupiter',
     diameterKm: 142984,
@@ -132,6 +166,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: 'saturn',
+    kind: 'planet',
     name: 'Saturn',
     nameEn: 'Saturn',
     diameterKm: 120536,
@@ -144,7 +179,7 @@ export const planets: readonly Planet[] = [
     description: 'Bekannt für sein beeindruckendes Ringsystem aus Eis und Gestein.',
     display: {
       radius: 15,
-      orbitRadius: 310,
+      orbitRadius: 330,
       color: '#e8d088',
       texture: '2k_saturn.jpg',
       // C-Ring innen 74.658 km, A-Ring außen 136.775 km, Äquatorradius 60.268 km
@@ -153,6 +188,7 @@ export const planets: readonly Planet[] = [
   },
   {
     id: 'uranus',
+    kind: 'planet',
     name: 'Uranus',
     nameEn: 'Uranus',
     diameterKm: 51118,
@@ -163,10 +199,11 @@ export const planets: readonly Planet[] = [
     meanTemperatureC: -195,
     moons: 28,
     description: 'Ein Eisriese, der auf der Seite liegt: Seine Achse ist um fast 98° geneigt.',
-    display: { radius: 11, orbitRadius: 370, color: '#7de0e0', texture: '2k_uranus.jpg' },
+    display: { radius: 11, orbitRadius: 410, color: '#7de0e0', texture: '2k_uranus.jpg' },
   },
   {
     id: 'neptune',
+    kind: 'planet',
     name: 'Neptun',
     nameEn: 'Neptune',
     diameterKm: 49528,
@@ -177,20 +214,39 @@ export const planets: readonly Planet[] = [
     meanTemperatureC: -200,
     moons: 16,
     description: 'Der äußerste Planet mit den stärksten Winden im Sonnensystem, bis zu 2.100 km/h.',
-    display: { radius: 10, orbitRadius: 420, color: '#4060e0', texture: '2k_neptune.jpg' },
+    display: { radius: 10, orbitRadius: 450, color: '#4060e0', texture: '2k_neptune.jpg' },
+  },
+  {
+    id: 'pluto',
+    kind: 'dwarf',
+    name: 'Pluto',
+    nameEn: 'Pluto',
+    diameterKm: 2376,
+    distanceFromSunMioKm: 5906.4,
+    orbitalPeriodDays: 90560,
+    rotationPeriodHours: -153.3,
+    axialTiltDeg: 119.5,
+    meanTemperatureC: -225,
+    moons: 5,
+    description:
+      'Seit 2006 ein Zwergplanet. Seine Bahn ist so elliptisch und geneigt, dass er der Sonne zeitweise näher kommt als Neptun. Die Sonde New Horizons fand 2015 eine riesige, helle Region in Herzform.',
+    display: {
+      radius: 3,
+      orbitRadius: 500,
+      color: '#c8a890',
+      texture: '2k_pluto.jpg',
+      textureCredit: PLUTO_TEXTURE_CREDIT,
+    },
   },
 ];
 
 export const sun = {
   name: 'Sonne',
+  /** Mittlerer Radius laut NASA Sun Fact Sheet. */
+  radiusKm: 695_700,
+  /** Siderische Rotation am Äquator, 25,38 Tage. */
+  rotationPeriodHours: 609.12,
   display: { radius: 25, texture: '2k_sun.jpg' },
 } as const;
 
 export const MILKY_WAY_TEXTURE = '2k_stars_milky_way.jpg';
-
-/** Größte Ausdehnung des Systems in Darstellungseinheiten, inklusive Planet und Ring. */
-export const SYSTEM_EXTENT = Math.max(
-  ...planets.map(
-    (p) => p.display.orbitRadius + p.display.radius * (p.display.ring?.outerRadius ?? 1),
-  ),
-);

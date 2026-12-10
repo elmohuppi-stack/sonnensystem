@@ -1,32 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS_PER_SECOND_AT_1X } from './clock';
-import { TWO_PI } from './orbit';
-import { degToRad, MAX_SPIN_REV_PER_SECOND, spinRadiansPerSecond } from './rotation';
+import { DAYS_PER_MONTH, REAL_TIME } from './clock';
+import {
+  degToRad,
+  displaySpin,
+  MAX_TRUE_SPIN_REV_PER_SECOND,
+  revolutionsPerSecond,
+  TWO_PI,
+} from './rotation';
 
-const revPerSecond = (hours: number, speed: number) =>
-  spinRadiansPerSecond(hours, DAYS_PER_SECOND_AT_1X * speed) / TWO_PI;
-
-describe('spinRadiansPerSecond', () => {
-  it('Erde dreht sich bei 1× gemächlich (etwa alle fünf Sekunden)', () => {
-    expect(1 / revPerSecond(23.9, 1)).toBeGreaterThan(4);
-    expect(1 / revPerSecond(23.9, 1)).toBeLessThan(6);
+describe('revolutionsPerSecond', () => {
+  it('Erde: bei einem Tag pro Sekunde eine Umdrehung pro Sekunde', () => {
+    expect(revolutionsPerSecond(24, 1)).toBeCloseTo(1, 12);
   });
 
-  it('erhält das Verhältnis zwischen den Planeten, solange nichts begrenzt wird', () => {
-    expect(revPerSecond(9.9, 1) / revPerSecond(23.9, 1)).toBeCloseTo(23.9 / 9.9, 6);
+  it('hängt nicht vom Vorzeichen ab', () => {
+    expect(revolutionsPerSecond(-17.2, -2)).toBe(revolutionsPerSecond(17.2, 2));
+  });
+});
+
+describe('displaySpin', () => {
+  it('zeigt bei langsamer Zeit den echten Winkel', () => {
+    const slow = revolutionsPerSecond(23.9, REAL_TIME);
+    expect(displaySpin(1, 2.5, slow, 1, 0.016)).toBe(2.5);
   });
 
-  it('ist für rückläufige Planeten positiv (Richtung kommt aus der Achsneigung)', () => {
-    expect(spinRadiansPerSecond(-5832.5, 10)).toBeGreaterThan(0);
-    expect(spinRadiansPerSecond(-17.2, 10)).toBe(spinRadiansPerSecond(17.2, 10));
+  it('dreht bei schneller Zeit gedeckelt in die richtige Richtung weiter', () => {
+    const fast = revolutionsPerSecond(23.9, DAYS_PER_MONTH);
+    expect(fast).toBeGreaterThan(MAX_TRUE_SPIN_REV_PER_SECOND);
+    const step = MAX_TRUE_SPIN_REV_PER_SECOND * TWO_PI * 0.1;
+    expect(displaySpin(1, 2.5, fast, 1, 0.1)).toBeCloseTo(1 + step, 12);
+    expect(displaySpin(1, 2.5, fast, -1, 0.1)).toBeCloseTo(1 - step, 12);
   });
 
-  it('wird bei hoher Geschwindigkeit begrenzt', () => {
-    expect(revPerSecond(9.9, 100)).toBe(MAX_SPIN_REV_PER_SECOND);
+  it('bleibt bei Pause stehen', () => {
+    expect(displaySpin(1, 2.5, 10, 1, 0)).toBe(1);
   });
 
-  it('steht still, wenn die Zeit steht', () => {
-    expect(spinRadiansPerSecond(23.9, 0)).toBe(0);
+  it('geht stetig vom echten in den gedeckelten Winkel über', () => {
+    const limit = MAX_TRUE_SPIN_REV_PER_SECOND;
+    expect(displaySpin(0, 0.5, limit, 1, 0.1)).toBe(0.5);
+    expect(displaySpin(0.5, 0.9, limit * 1.001, 1, 0)).toBe(0.5);
   });
 });
 

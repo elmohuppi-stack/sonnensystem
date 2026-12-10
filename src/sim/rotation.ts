@@ -1,28 +1,40 @@
 /**
- * Eigendrehung der Planeten.
+ * Eigendrehung der Himmelskörper.
  *
- * In echter Zeit dreht sich die Erde bei 1× (ein Jahr in zehn Sekunden) 36-mal pro
- * Sekunde. Das flimmert nur. Die Darstellung verlangsamt deshalb alle Drehungen um
- * denselben Faktor, damit das Verhältnis zwischen den Planeten erhalten bleibt, und
- * begrenzt sie bei hoher Geschwindigkeit.
+ * Solange es sich verfolgen lässt, zeigt die Szene den echten Drehwinkel: Bei Echtzeit
+ * steht die Sonne über dem richtigen Ort der Erde. Bei schnellem Zeitraffer würde sich
+ * die Erde dutzende Male pro Sekunde drehen und nur flimmern. Dann dreht sie sich mit
+ * gedeckelter Geschwindigkeit in die richtige Richtung weiter.
  */
-import { TWO_PI } from './orbit';
+export const TWO_PI = Math.PI * 2;
 
-/** Bei 1× dreht sich die Erde damit etwa einmal in fünf Sekunden. */
-export const SPIN_SLOWDOWN = 180;
-export const MAX_SPIN_REV_PER_SECOND = 1;
+/** Bis zu dieser Drehzahl zeigt die Szene den echten Winkel (Umdrehungen pro Sekunde). */
+export const MAX_TRUE_SPIN_REV_PER_SECOND = 0.25;
+
+/** Wie oft sich ein Körper bei diesem Zeitfaktor pro echter Sekunde dreht. */
+export function revolutionsPerSecond(rotationPeriodHours: number, daysPerSecond: number): number {
+  return (Math.abs(daysPerSecond) * 24) / Math.abs(rotationPeriodHours);
+}
 
 /**
- * Drehung in Radiant pro echter Sekunde.
+ * Drehwinkel für die Anzeige in Radiant.
  *
- * Immer positiv: Rückläufige Planeten (Venus, Uranus) haben eine Achsneigung über 90°,
- * die Drehrichtung ergibt sich daraus. Das Vorzeichen der Rotationsperiode wird
- * deshalb ignoriert, sonst würde die Richtung doppelt umgekehrt.
+ * @param previous     Winkel im letzten Frame
+ * @param trueSpin     echter Winkel W zum aktuellen Datum
+ * @param revPerSecond Drehzahl beim eingestellten Zeitfaktor
+ * @param direction    +1 vorwärts, −1 rückwärts (Drehsinn mal Zeitrichtung)
+ * @param deltaSeconds echte Zeit seit dem letzten Frame, 0 bei Pause
  */
-export function spinRadiansPerSecond(rotationPeriodHours: number, daysPerSecond: number): number {
-  const revolutionsPerDay = 24 / Math.abs(rotationPeriodHours);
-  const revolutionsPerSecond = (revolutionsPerDay * Math.abs(daysPerSecond)) / SPIN_SLOWDOWN;
-  return Math.min(revolutionsPerSecond, MAX_SPIN_REV_PER_SECOND) * TWO_PI;
+export function displaySpin(
+  previous: number,
+  trueSpin: number,
+  revPerSecond: number,
+  direction: number,
+  deltaSeconds: number,
+): number {
+  if (revPerSecond <= MAX_TRUE_SPIN_REV_PER_SECOND) return trueSpin;
+  const angle = previous + direction * MAX_TRUE_SPIN_REV_PER_SECOND * TWO_PI * deltaSeconds;
+  return angle % TWO_PI;
 }
 
 export function degToRad(degrees: number): number {

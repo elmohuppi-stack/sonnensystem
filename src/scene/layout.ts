@@ -1,56 +1,142 @@
 /**
- * Wo steht was in der 3D-Szene.
+ * Wo steht was in der 3D-Szene, und wie groß ist es.
  *
- * Darstellungseinheiten aus `data/bodies.ts` werden mit SCENE_SCALE in Szeneneinheiten
- * umgerechnet. Die Bahnen liegen in der x-z-Ebene, +y zeigt nach „Norden“; von oben
- * gesehen laufen die Planeten wie in echt gegen den Uhrzeigersinn.
+ * Die Richtung jedes Körpers kommt immer aus seiner echten Position. Der Maßstab
+ * bestimmt nur, wie weit er von der Sonne entfernt gezeichnet wird und wie groß:
+ *
+ * - **Schön** (Stufe 0): Abstände gestaucht, Körper stark vergrößert. Alles passt in
+ *   ein Bild und ist gut zu erkennen.
+ * - **Echte Abstände** (Stufe 1): 1 AE = 10 Szeneneinheiten, Körper noch vergrößert.
+ * - **Echte Größen** (Stufe 2): Abstände und Größen maßstabsgetreu.
+ *
+ * Übergänge laufen über eine Zahl zwischen 0 und 2. Schön → Echte Größen führt also
+ * über Echte Abstände: erst wandern die Planeten nach außen, dann schrumpfen sie.
  */
-import { type Planet, SYSTEM_EXTENT } from '../data/bodies';
-import { orbitAngle, TWO_PI } from '../sim/orbit';
+import { AU_KM, type Planet, planets, sun } from '../data/bodies';
+import { eclipticToScene, type Vec3 } from '../sim/ephemeris';
+import { easeInOutCubic } from './camera';
 
+export type { Vec3 };
+
+export type ScaleMode = 'schoen' | 'abstand' | 'echt';
+
+export const SCALE_LEVEL: Record<ScaleMode, number> = { schoen: 0, abstand: 1, echt: 2 };
+
+/** Darstellungseinheiten aus `data/bodies.ts` → Szeneneinheiten. */
 export const SCENE_SCALE = 0.1;
 
 /**
- * Planeten werden etwas größer gezeichnet als die Bahnen, damit sie in der Übersicht
- * erkennbar bleiben. Grenze: Jupiter und Saturn mit Ring dürfen sich nicht berühren.
+ * Planeten werden bei „Schön“ etwas größer gezeichnet als die Bahnen, damit sie in der
+ * Übersicht erkennbar bleiben. Grenze: Nachbarn dürfen sich nicht berühren.
  */
 export const PLANET_SIZE_SCALE = 0.13;
 
-export const SYSTEM_RADIUS = SYSTEM_EXTENT * SCENE_SCALE;
+/** Bei echten Abständen. */
+export const SCENE_UNITS_PER_AU = 10;
 
-export interface Vec3 {
-  x: number;
-  y: number;
-  z: number;
+/**
+ * Bei echten Abständen sind die Körper halb so groß wie bei „Schön“. Größer, und Merkur
+ * streift im Perihel die Sonne.
+ */
+export const ABSTAND_SIZE_FACTOR = 0.5;
+
+/** Mittlere Entfernung zur Sonne in AE. */
+export function meanDistanceAu(planet: Planet): number {
+  return (planet.distanceFromSunMioKm * 1e6) / AU_KM;
 }
 
-/** Zufällige Startwinkel, bis Phase 2 echte Positionen zu einem Datum liefert. */
-export function randomStartAngles(
-  planets: readonly Planet[],
-  random: () => number = Math.random,
-): Map<string, number> {
-  return new Map(planets.map((p) => [p.id, random() * TWO_PI]));
+/**
+ * Stützstellen für „Schön“: mittlere Entfernung in AE → Bahnradius aus den
+ * Darstellungsdaten. Dazwischen linear, jenseits von Pluto mit der letzten Steigung.
+ */
+const KNOTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  ...[...planets]
+    .sort((a, b) => a.distanceFromSunMioKm - b.distanceFromSunMioKm)
+    .map((p) => [meanDistanceAu(p), p.display.orbitRadius * SCENE_SCALE] as const),
+];
+
+/** Abstand zur Sonne bei „Schön“, für eine echte Entfernung in AE. */
+export function schoenDistance(au: number): number {
+  for (let i = 1; i < KNOTS.length; i++) {
+    const [a1, d1] = KNOTS[i] ?? [1, 1];
+    if (au <= a1 || i === KNOTS.length - 1) {
+      const [a0, d0] = KNOTS[i - 1] ?? [0, 0];
+      return d0 + ((au - a0) * (d1 - d0)) / (a1 - a0);
+    }
+  }
+  return 0;
 }
 
-export function planetPosition(
-  planet: Planet,
-  startAngle: number,
-  simDays: number,
-  out: Vec3 = { x: 0, y: 0, z: 0 },
-): Vec3 {
-  const angle = orbitAngle(startAngle, planet.orbitalPeriodDays, simDays);
-  const r = planet.display.orbitRadius * SCENE_SCALE;
-  out.x = Math.cos(angle) * r;
-  out.y = 0;
-  out.z = -Math.sin(angle) * r;
-  return out;
+/** Abstand zur Sonne in Szeneneinheiten auf Maßstabsstufe `level` (0 … 2). */
+export function sceneDistance(level: number, au: number): number {
+  const real = au * SCENE_UNITS_PER_AU;
+  if (level >= 1) return real;
+  return schoenDistance(au) + (real - schoenDistance(au)) * Math.max(level, 0);
 }
 
-export function planetRadius(planet: Planet): number {
-  return planet.display.radius * PLANET_SIZE_SCALE;
+/**
+ * Szenenposition für eine Position in AE (Ekliptik). Die Richtung bleibt erhalten,
+ * nur der Abstand zur Sonne wird umgerechnet.
+ */
+export function scenePosition(level: number, au: Vec3, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
+  const r = Math.hypot(au.x, au.y, au.z);
+  const k = r > 0 ? sceneDistance(level, r) / r : 0;
+  out.x = au.x * k;
+  out.y = au.y * k;
+  out.z = au.z * k;
+  return eclipticToScene(out, out);
+}
+
+/** Größe auf Stufe `level`: logarithmisch zwischen den drei Maßstäben überblendet. */
+function sizeAt(level: number, schoen: number, real: number): number {
+  const abstand = schoen * ABSTAND_SIZE_FACTOR;
+  const l = Math.min(Math.max(level, 0), 2);
+  if (l <= 1) return schoen * ABSTAND_SIZE_FACTOR ** l;
+  return abstand * (real / abstand) ** (l - 1);
+}
+
+const kmToScene = (km: number) => (km / AU_KM) * SCENE_UNITS_PER_AU;
+
+export function planetRadius(planet: Planet, level: number): number {
+  return sizeAt(level, planet.display.radius * PLANET_SIZE_SCALE, kmToScene(planet.diameterKm / 2));
 }
 
 /** Radius inklusive Ring, für Kameraabstand und Trefferfläche. */
-export function planetExtent(planet: Planet): number {
-  return planetRadius(planet) * (planet.display.ring?.outerRadius ?? 1);
+export function planetExtent(planet: Planet, level: number): number {
+  return planetRadius(planet, level) * (planet.display.ring?.outerRadius ?? 1);
+}
+
+export function sunRadius(level: number): number {
+  return sizeAt(level, sun.display.radius * SCENE_SCALE, kmToScene(sun.radiusKm));
+}
+
+const neptune = planets.find((p) => p.id === 'neptune');
+
+/**
+ * Radius, den die Übersicht zeigt: bis Neptun. Pluto ragt im Aphel hinaus; wer ihn
+ * ganz sehen will, zoomt heraus.
+ */
+export function systemRadius(level: number): number {
+  if (!neptune) return 50;
+  // Neptuns Bahn ist fast kreisförmig; 2 % decken das Aphel ab.
+  return sceneDistance(level, meanDistanceAu(neptune) * 1.02) + planetExtent(neptune, level);
+}
+
+/** Dauer eines Übergangs um eine Stufe. */
+export const SCALE_SECONDS_PER_LEVEL = 1.6;
+
+export interface ScaleTransition {
+  from: number;
+  to: number;
+  /** Startzeit in Millisekunden (`performance.now()`). */
+  startedAt: number;
+}
+
+/** Aktuelle Stufe eines Übergangs, weich beschleunigt und abgebremst. */
+export function scaleLevelAt(transition: ScaleTransition, nowMs: number): number {
+  const { from, to, startedAt } = transition;
+  const duration = Math.abs(to - from) * SCALE_SECONDS_PER_LEVEL * 1000;
+  if (duration === 0) return to;
+  return from + (to - from) * easeInOutCubic((nowMs - startedAt) / duration);
 }
