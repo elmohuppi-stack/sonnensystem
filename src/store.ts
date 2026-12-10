@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { MILKY_WAY_ID } from './data/milkyWay';
 import { namedStars } from './data/stars';
 import { TOUR } from './data/tour';
 import type { ScaleMode } from './scene/layout';
@@ -8,7 +9,7 @@ import type { SkyEvent } from './sim/events';
 export type Quality = 'high' | 'low';
 
 /** Stufen des Zooms, je mit eigener Übersicht: das Planetensystem, die Oortsche Wolke, die Nachbarsterne. */
-export type Stage = 'planeten' | 'oort' | 'sterne';
+export type Stage = 'planeten' | 'oort' | 'sterne' | 'galaxis';
 
 /** Ein Lichtstrahl von der Sonne zu einem Körper; `speed` 1 ist echte Lichtgeschwindigkeit. */
 export interface LightBeam {
@@ -76,6 +77,11 @@ interface SimState {
 
 const STAR_IDS = new Set(namedStars.map((s) => s.id));
 
+function stageOf(id: string): Stage {
+  if (id === MILKY_WAY_ID) return 'galaxis';
+  return STAR_IDS.has(id) ? 'sterne' : 'planeten';
+}
+
 const SOUND_KEY = 'sonnensystem:ton';
 
 /** Zeitfaktor während der Tour höchstens, in Tagen pro Sekunde. */
@@ -114,12 +120,13 @@ export const useSim = create<SimState>()((set) => ({
   toggleReverse: () => set((s) => ({ reverse: !s.reverse })),
   setScaleMode: (scaleMode) => set({ scaleMode }),
   // Wer während der Tour selbst etwas wählt, verlässt sie
-  // Ein Nachbarstern gehört zur Stufe der Sterne: Esc führt dann dorthin zurück
+  // Ein Nachbarstern gehört zur Stufe der Sterne, die Milchstraße zu ihrer eigenen: Esc
+  // führt dann dorthin zurück
   select: (selectedId) =>
     set((s) => ({
       selectedId,
       tourStop: s.tourStop !== null && TOUR[s.tourStop]?.id === selectedId ? s.tourStop : null,
-      stage: selectedId === null ? s.stage : STAR_IDS.has(selectedId) ? 'sterne' : 'planeten',
+      stage: selectedId === null ? s.stage : stageOf(selectedId),
     })),
   hover: (hoveredId) => set({ hoveredId }),
   setQuality: (quality) => set({ quality }),

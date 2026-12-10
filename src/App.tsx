@@ -12,6 +12,7 @@ import { SolarCanvas } from './scene/SolarCanvas';
 import { useSim } from './store';
 import { Controls } from './ui/Controls';
 import { EventsPanel } from './ui/EventsPanel';
+import { GalaxyNote } from './ui/GalaxyNote';
 import { InfoPanel } from './ui/InfoPanel';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PlanetList } from './ui/PlanetList';
@@ -128,9 +129,11 @@ export default function App() {
           <div className="order-2 md:order-3">
             <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />
           </div>
-          <div className="order-4">
+          <div className="order-4 w-full md:w-auto">
             <StageSwitch />
           </div>
+          {/* Handy: unter der Stufenwahl, damit er die Sonne nicht verdeckt */}
+          <GalaxyNote className="order-5 md:hidden" />
         </div>
 
         {/* Tour und Ereignisliste nehmen den Platz des Infofelds ein */}
@@ -143,6 +146,7 @@ export default function App() {
         )}
 
         <ScaleBar />
+        <GalaxyNote className="absolute top-2 left-1/2 z-10 hidden -translate-x-1/2 md:block" />
         <Controls />
 
         <p className="absolute right-3 bottom-2 z-10 hidden text-[10px] text-gray-500 lg:block">

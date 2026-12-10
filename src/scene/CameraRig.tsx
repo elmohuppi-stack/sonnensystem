@@ -2,8 +2,10 @@ import { CameraControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type PerspectiveCamera, Spherical, Vector3 } from 'three';
+import { MILKY_WAY_ID } from '../data/milkyWay';
 import { featureById } from '../data/outer';
-import type { Vec3 } from '../sim/ephemeris';
+import { eclipticToScene, type Vec3 } from '../sim/ephemeris';
+import { GALACTIC_NORTH, GALAXY_VIEW } from '../sim/galaxy';
 import { simTime, useSim } from '../store';
 import {
   easeInOutCubic,
@@ -14,12 +16,25 @@ import {
 } from './camera';
 import { ionTailScene } from './cometView';
 import { bodyExtent, findBody, systemRadius } from './layout';
-import { featureExtent, outermostRadius, stageRadius } from './outerLayout';
+import { featureExtent, stageRadius } from './outerLayout';
 import { world } from './world';
 
 /** Unterhalb dieser Breite liegt das Infofeld unten (Tailwind `md`). */
 const PANEL_AT_BOTTOM_BELOW_PX = 768;
 const SUN: Vec3 = { x: 0, y: 0, z: 0 };
+/** Blickrichtung auf die Milchstraße in Szenenachsen, vom Zentrum zur Kamera. */
+const GALAXY_VIEW_SCENE = eclipticToScene(GALAXY_VIEW);
+/**
+ * „Oben“ der Kamera: sonst der Nordpol der Ekliptik, bei der Milchstraße ihr eigener.
+ * Dann liegt die Scheibe gerade im Bild, und Ziehen dreht um ihre Achse.
+ */
+const ECLIPTIC_UP = new Vector3(0, 1, 0);
+/** Blickrichtung beim Start (SolarCanvas): schräg von oben auf die Ekliptik. */
+const START_VIEW: Vec3 = { x: 0, y: 70 / Math.hypot(70, 50), z: 50 / Math.hypot(70, 50) };
+const GALACTIC_UP = (() => {
+  const n = eclipticToScene(GALACTIC_NORTH);
+  return new Vector3(n.x, n.y, n.z);
+})();
 /** Während der Tour kreist die Kamera so langsam um den Körper: einmal in gut zwei Minuten. */
 const TOUR_SPIN_RAD_PER_S = 0.05;
 /** So lange nach dem letzten eigenen Drehen oder Zoomen bleibt die Kamera stehen. */
@@ -69,6 +84,17 @@ export function CameraRig() {
     world.origin.y += target.y;
     world.origin.z += target.z;
     void c.moveTo(0, 0, 0, false);
+    const up = stage === 'galaxis' ? GALACTIC_UP : ECLIPTIC_UP;
+    // Zurück von der Milchstraße: wieder aus der gewohnten Richtung, sonst läge das
+    // Sonnensystem schief im Bild
+    let view: Vec3 | undefined;
+    if (!camera.up.equals(up)) {
+      camera.up.copy(up);
+      c.updateCameraUp();
+      if (up === ECLIPTIC_UP) view = START_VIEW;
+    }
+    const approach = (distance: number) =>
+      view ? lookFrom(c, view, distance) : void c.dollyTo(distance, true);
     flight.from = { ...world.origin };
     flight.startedAt = performance.now();
     flight.level = world.level;
@@ -86,23 +112,28 @@ export function CameraRig() {
         void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
       } else {
         const distance = focusDistance(extent, camera.fov, aspect);
-        void c.dollyTo(distance, true);
+        approach(distance);
         void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
       }
     } else if (feature) {
       const distance = focusDistance(featureExtent(feature, world.level), camera.fov, aspect);
       const pos = world.bodies.get(feature.id)?.pos;
-      if (feature.kind === 'probe' && pos) {
+      if (feature.kind === 'galaxy') {
+        lookFrom(c, GALAXY_VIEW_SCENE, distance);
+      } else if (feature.kind === 'probe' && pos) {
         // Quer zur Linie von der Sonne: So sieht man, ob die Sonde schon draußen ist
         const { x, y, z } = probeView(pos);
         void c.setLookAt(x * distance, y * distance, z * distance, 0, 0, 0, true);
       } else {
         // Heliosphäre oder Oortsche Wolke: von weit draußen, die Sonne in der Mitte
-        void c.dollyTo(distance, true);
+        approach(distance);
       }
       void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
     } else {
-      void c.dollyTo(overviewDistance(stageRadius(stage, world.level), camera.fov, aspect), true);
+      const distance = overviewDistance(stageRadius(stage, world.level), camera.fov, aspect);
+      // Die Milchstraße liegt schräg zur Ekliptik: von oben auf ihre Scheibe sehen
+      if (stage === 'galaxis') lookFrom(c, GALAXY_VIEW_SCENE, distance);
+      else approach(distance);
       void c.setFocalOffset(0, 0, 0, true);
     }
   }, [selected, feature, stage, focusRequest, aspect, panelAtBottom, camera.fov, flight, target]);
@@ -131,11 +162,10 @@ export function CameraRig() {
     // Sonden haben keine Größe; man kommt bis auf den Punkt heran
     c.minDistance =
       feature?.kind === 'probe' ? 0.01 : frame ? frame.extent * 1.5 : world.sunRadius * 1.5;
-    // Herauszoomen bis zu allen Nachbarsternen
+    // Herauszoomen bis zur ganzen Milchstraße
     c.maxDistance = Math.max(
       overviewDistance(systemRadius(level), camera.fov, aspect) * 4,
-      overviewDistance(outermostRadius(level), camera.fov, aspect) * 1.5,
-      overviewDistance(stageRadius('sterne', level), camera.fov, aspect) * 1.5,
+      overviewDistance(stageRadius('galaxis', level), camera.fov, aspect) * 1.5,
     );
     world.view.distance = c.distance;
     world.view.fovDeg = camera.fov;
@@ -164,13 +194,20 @@ export function CameraRig() {
     }
 
     const progress = easeInOutCubic((performance.now() - flight.startedAt) / 1000 / FLIGHT_SECONDS);
-    const goal = frame?.pos ?? SUN;
+    // Die Übersicht der Milchstraße blickt auf ihr Zentrum, alle anderen auf die Sonne
+    const goal =
+      frame?.pos ?? (stage === 'galaxis' ? world.bodies.get(MILKY_WAY_ID)?.pos : undefined) ?? SUN;
     world.origin.x = flight.from.x + (goal.x - flight.from.x) * progress;
     world.origin.y = flight.from.y + (goal.y - flight.from.y) * progress;
     world.origin.z = flight.from.z + (goal.z - flight.from.z) * progress;
   }, -1.5);
 
   return <CameraControls ref={controls} makeDefault smoothTime={0.35} />;
+}
+
+/** Kamera aus Richtung `dir` (Einheitsvektor) im Abstand `distance` auf den Nullpunkt. */
+function lookFrom(c: CameraControls, dir: Vec3, distance: number) {
+  void c.setLookAt(dir.x * distance, dir.y * distance, dir.z * distance, 0, 0, 0, true);
 }
 
 /**

@@ -3,6 +3,7 @@
  * Kleinschreibung oder Akzente, mit einem Tippfehler Spielraum.
  */
 import { type HelioBody, planets } from '../data/bodies';
+import { milkyWayInfo } from '../data/milkyWay';
 import { type Moon, moons } from '../data/moons';
 import { type Feature, features } from '../data/outer';
 import { smallBodies, smallBodyById } from '../data/smallBodies';
@@ -26,6 +27,7 @@ const ALIASES: Record<string, readonly string[]> = {
   heliosphere: ['Heliopause', 'Termination Shock', 'Sonnenwind'],
   oort: ['Oortwolke', 'Oort'],
   planet9: ['Planet X', 'Planet 9', 'Neunter Planet', 'Persephone', 'Caelus'],
+  milkyway: ['Galaxis', 'Galaxie', 'Sagittarius A*', 'Spiralarme'],
 };
 
 const KIND_HINT: Record<HelioBody['kind'], string> = {
@@ -71,6 +73,7 @@ export const SEARCH_ENTRIES: readonly SearchEntry[] = [
   ...moons.map((m) => entry(m, moonHint(m))),
   ...features.map((f) => entry(f, f.hint)),
   ...namedStars.map((s) => entry(s, s.hint)),
+  entry(milkyWayInfo, milkyWayInfo.hint),
 ];
 
 /** Höchstens ein Buchstabe falsch, zu viel, zu wenig oder mit dem Nachbarn vertauscht? */

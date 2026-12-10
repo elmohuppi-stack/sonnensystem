@@ -788,13 +788,57 @@ Markierung.
   Ein Klick auf einen Namen (HTML über der Leinwand) zählt nicht mehr als Klick
   ins Leere, der die Auswahl löschte.
 
-#### Phase 5b – Milchstraße
+#### Phase 5b – Milchstraße ✅ umgesetzt am 10.12.2026
 
-- [ ] **Milchstraße** als deutlich gekennzeichnetes Modell, denn ein Bild von
+- [x] **Milchstraße** als deutlich gekennzeichnetes Modell, denn ein Bild von
       außen gibt es nicht: Spiralarme, Zentrum, „Sie sind hier“ in 8.178 pc
       (rund 26.700 Lichtjahre) Abstand zum Zentrum (GRAVITY 2019). Als Scheibe
       eignet sich die ESA-Ansicht nach Gaia-Daten von 2025 (CC BY-SA 3.0 IGO)
       oder ein eigenes Modell.
+
+**Ergebnis und Abweichungen**
+
+- **Eigenes Modell statt ESA-Bild** (`src/data/milkyWay.ts`, `src/sim/galaxy.ts`,
+  Szene in `src/scene/MilkyWay.tsx`): eine Punktwolke, die die App selbst
+  erzeugt, mit festem Zufallsstartwert. Sie ist dreidimensional, lässt sich
+  drehen und braucht weder Bilddatei noch Lizenz. Die Spiralarme folgen Reid
+  u. a. 2019 (ApJ 885, 131, Tabelle 2): sechs Arme als logarithmische Spiralen
+  mit Knick, gemessen über die Parallaxen von rund 200
+  Sternentstehungsgebieten. Der kleine 3-kpc-Arm liegt im Balken und fehlt.
+  Der Abstand der Sonne zum Zentrum ist der von GRAVITY 2019 (8,178 kpc, rund
+  26.700 Lichtjahre), der Balken folgt Wegg, Gerhard & Portail 2015 (halbe
+  Länge 5 kpc, 27° zur Linie Sonne–Zentrum). Dazu kommen eine
+  Exponentialscheibe mit 2,6 kpc Skalenlänge und eine Bulge.
+- **Ergänzte Arme:** Jenseits des vermessenen Bereichs, vor allem hinter dem
+  Zentrum, laufen die fünf Hauptarme mit 12° Steigung weiter, nach innen
+  höchstens 70°, nach außen höchstens 100°. Ihre Dichte fällt dabei ab (auf
+  1/e nach 45°). So sieht man, wo gemessen und wo ergänzt ist.
+- **Darstellung:** Zwei Sorten Punkte, insgesamt 140.000 (bei niedriger
+  Qualität 70.000). Weiche Lichtflecken mit einer Größe in kpc wachsen beim
+  Heranzoomen mit und ergeben übereinander das Leuchten. Kleine helle Punkte
+  stehen für einzelne Sterne, rötliche für Sternentstehungsgebiete in den
+  Armen. Die Arme sind bläulich, Bulge und Balken gelblich.
+- **Lage im Raum:** Die Galaxie steht richtig zur Ekliptik, umgerechnet über
+  den galaktischen Nordpol und die Richtung zum Zentrum (Hipparcos-Matrix).
+  Wer von der Sonne aus herauszoomt, sieht sie deshalb schräg von der Seite.
+- **Bedienung:** Neuer Sprungknopf „Milchstraße“; die vier Knöpfe stehen auf
+  dem Desktop als 2 × 2-Raster, auf dem Handy in einer Zeile. Die Übersicht
+  blickt aufs Zentrum, 65° über der Scheibe von der Seite der Sonne. „Oben“ ist
+  dort der galaktische Nordpol, damit die Scheibe gerade im Bild liegt und
+  Ziehen um ihre Achse dreht. Zurück im Sonnensystem gilt wieder die gewohnte
+  Blickrichtung. Namen: sechs Arme, „Zentrum · Sagittarius A*“ (öffnet das
+  Infofeld) und „Sonne · Sie sind hier“ (fliegt zu den Nachbarsternen).
+- **Als Modell gekennzeichnet:** Solange die Milchstraße zu sehen ist, steht
+  oben der Hinweis „Modell nach Messungen, kein Foto“; ein Klick öffnet das
+  Infofeld mit Erklärung, Fakten und Quelle. Die Milchstraße ist auch über
+  die Suche zu finden („Galaxis“, „Milky Way“, „Sagittarius A*“).
+- **Übergang:** Die Nachbarsterne blenden zwischen 1.500 und 6.000
+  Lichtjahren Abstand der Kamera zur Sonne aus, die Milchstraße zwischen 1.500
+  und 8.000 Lichtjahren ein.
+- **Behoben:** Bei Abständen um 10¹⁰ Szeneneinheiten rundete die projizierte
+  Tiefe auf genau 1, und Namen fielen zufällig weg. Ob ein Name vor der Kamera
+  liegt, wird jetzt im Kameraraum geprüft (`src/scene/labelLayout.ts`), für
+  Sterne und Milchstraße.
 #### Phase 5c – Lokale Gruppe
 
 - [ ] **Lokale Gruppe:** Andromeda, Dreiecksnebel, Magellansche Wolken und die

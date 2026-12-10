@@ -72,6 +72,14 @@ describe('Suche', () => {
     expect(searchBodies('planet neun')[0]?.hint).toBe('hypothetisch');
   });
 
+  it('findet die Milchstraße unter mehreren Namen', () => {
+    expect(ids('Milchstrasse')[0]).toBe('milkyway');
+    expect(ids('milky way')[0]).toBe('milkyway');
+    expect(ids('Galaxis')[0]).toBe('milkyway');
+    expect(ids('Sagittarius A')[0]).toBe('milkyway');
+    expect(searchBodies('Milchstraße')[0]?.hint).toBe('Galaxie, als Modell');
+  });
+
   it('liefert nichts für leere Eingaben oder Unbekanntes', () => {
     expect(searchBodies('   ')).toEqual([]);
     expect(searchBodies('Tatooine')).toEqual([]);

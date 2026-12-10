@@ -18,6 +18,11 @@ describe('Maßstabsleiste', () => {
     expect(scaleBarLength(0.1)).toMatchObject({ label: '10 AE', px: 100 });
     expect(scaleBarLength(AU_PER_LY / 20)).toMatchObject({ label: '5 Lichtjahre', px: 100 });
     expect(scaleBarLength(AU_PER_LY / 120)).toMatchObject({ label: '1 Lichtjahr' });
+    // Die ganze Milchstraße
+    expect(scaleBarLength((AU_PER_LY * 20_000) / 100)).toMatchObject({
+      label: '20.000 Lichtjahre',
+      px: 100,
+    });
   });
 
   it('bleibt höchstens so lang wie erlaubt und nicht zu kurz', () => {

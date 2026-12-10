@@ -9,11 +9,13 @@
  * gezeichnet. JavaScript rechnet die Differenz in 64 Bit.
  */
 import { planets } from '../data/bodies';
+import { MILKY_WAY_ID } from '../data/milkyWay';
 import { moons } from '../data/moons';
 import { probes } from '../data/outer';
 import { smallBodies } from '../data/smallBodies';
 import { namedStars } from '../data/stars';
 import { eclipticToScene, helioEcliptic, moonOffsetEcliptic, type Vec3 } from '../sim/ephemeris';
+import { GALACTIC_CENTER_LY } from '../sim/galaxy';
 import { probeState } from '../sim/probe';
 import {
   AU_PER_LY,
@@ -89,6 +91,20 @@ export const world = {
           },
         ] as const,
     ),
+    // Die Milchstraße hat ihren Ort im Zentrum; die Kamera rahmt sie über featureExtent
+    [
+      MILKY_WAY_ID,
+      {
+        au: {
+          x: GALACTIC_CENTER_LY.x * AU_PER_LY,
+          y: GALACTIC_CENTER_LY.y * AU_PER_LY,
+          z: GALACTIC_CENTER_LY.z * AU_PER_LY,
+        },
+        pos: zero(),
+        radius: 0,
+        extent: 0,
+      },
+    ],
   ]),
   /**
    * Kamera in diesem Frame: Abstand zum Blickpunkt und Blickwinkel für die
@@ -148,6 +164,14 @@ export function updateWorld(ut: number, mode: ScaleMode, nowMs: number) {
     frame.pos.y *= perLy;
     frame.pos.z *= perLy;
     frame.extent = STAR_MIN_EXTENT_LY * perLy;
+  }
+  const center = world.bodies.get(MILKY_WAY_ID);
+  if (center) {
+    eclipticToScene(GALACTIC_CENTER_LY, center.pos);
+    center.pos.x *= perLy;
+    center.pos.y *= perLy;
+    center.pos.z *= perLy;
+    center.extent = STAR_MIN_EXTENT_LY * perLy;
   }
 }
 

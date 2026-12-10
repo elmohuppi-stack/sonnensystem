@@ -15,12 +15,15 @@ import { SUN_COLOR } from '../data/sunInfo';
 import { eclipticToScene } from '../sim/ephemeris';
 import { starRgb } from '../sim/starColor';
 import { useSim } from '../store';
+import { overlaps, projectToScreen, type Rect, setVisible } from './labelLayout';
 import { sceneUnitsPerLy } from './layout';
 import { smoothstep } from './smoothstep';
 import { world } from './world';
 
 /** Ab dieser Entfernung der Kamera von der Sonne (Lichtjahre) erscheinen die Sterne … */
 const STARS_FADE_IN_LY: readonly [number, number] = [0.15, 1];
+/** … und hier weichen sie dem Modell der Milchstraße, in dem sie nur ein Punkt wären. */
+const STARS_FADE_OUT_LY: readonly [number, number] = [1500, 6000];
 /** Abstandsringe in der Ekliptik, in Lichtjahren. */
 const RINGS_LY = [10, 25, 50] as const;
 const RING_SEGMENTS = 128;
@@ -61,9 +64,6 @@ const LABELS: readonly LabelSpec[] = [
   };
   return rank(a.id) - rank(b.id);
 });
-
-/** Rechteck auf dem Bildschirm: links, oben, rechts, unten in Pixeln. */
-type Rect = [number, number, number, number];
 
 /** Halbe Höhe eines Namens in Pixeln und Abstand zum Stern. */
 const LABEL_HALF_HEIGHT_PX = 9;
@@ -206,7 +206,10 @@ export function NearStars() {
     const p = camera.position;
     const fromSun = Math.hypot(p.x + world.origin.x, p.y + world.origin.y, p.z + world.origin.z);
     world.view.sunDistanceLy = fromSun / perLy;
-    const opacity = smoothstep(world.view.sunDistanceLy, STARS_FADE_IN_LY[0], STARS_FADE_IN_LY[1]);
+    const d = world.view.sunDistanceLy;
+    const opacity =
+      smoothstep(d, STARS_FADE_IN_LY[0], STARS_FADE_IN_LY[1]) *
+      (1 - smoothstep(d, STARS_FADE_OUT_LY[0], STARS_FADE_OUT_LY[1]));
     uniforms.uOpacity.value = opacity;
     uniforms.uPixelRatio.value = dpr;
     if (ringMaterial.current) ringMaterial.current.opacity = opacity * 0.18;
@@ -229,11 +232,11 @@ export function NearStars() {
         setVisible(el, false);
         continue;
       }
-      v.copy(spec.local).applyMatrix4(group.matrixWorld).project(camera);
+      const front = projectToScreen(v.copy(spec.local).applyMatrix4(group.matrixWorld), camera);
       const x = ((v.x + 1) / 2) * size.width + LABEL_OFFSET_PX;
       const y = ((1 - v.y) / 2) * size.height;
       const rect: Rect = [x, y - LABEL_HALF_HEIGHT_PX, x + spec.widthPx, y + LABEL_HALF_HEIGHT_PX];
-      const onScreen = v.z < 1 && x < size.width && rect[2] > 0 && y > 0 && y < size.height;
+      const onScreen = front && x < size.width && rect[2] > 0 && y > 0 && y < size.height;
       const free = onScreen && placed.every((r) => !overlaps(r, rect));
       if (free) placed.push(rect);
       setVisible(el, free);
@@ -242,7 +245,7 @@ export function NearStars() {
     RINGS_LY.forEach((r, k) => {
       const el = ringLabels.current[k];
       if (!el) return;
-      v.set(r, 0, 0).applyMatrix4(group.matrixWorld).project(camera);
+      const front = projectToScreen(v.set(r, 0, 0).applyMatrix4(group.matrixWorld), camera);
       const x = ((v.x + 1) / 2) * size.width;
       const y = ((1 - v.y) / 2) * size.height;
       const rect: Rect = [
@@ -251,7 +254,7 @@ export function NearStars() {
         x + RING_LABEL_HALF_WIDTH_PX,
         y + 2 * LABEL_HALF_HEIGHT_PX,
       ];
-      const onScreen = v.z < 1 && rect[0] > 0 && rect[2] < size.width && y < size.height;
+      const onScreen = front && rect[0] > 0 && rect[2] < size.width && y < size.height;
       setVisible(el, visible && onScreen && placed.every((p) => !overlaps(p, rect)));
     });
   }, -0.4);
@@ -293,15 +296,6 @@ export function NearStars() {
       ))}
     </group>
   );
-}
-
-function setVisible(el: HTMLElement, visible: boolean) {
-  const value = visible ? 'visible' : 'hidden';
-  if (el.style.visibility !== value) el.style.visibility = value;
-}
-
-function overlaps(a: Rect, b: Rect): boolean {
-  return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 }
 
 function StarLabel({

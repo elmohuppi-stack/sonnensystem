@@ -12,6 +12,7 @@ import { CometTail } from './CometTail';
 import { Effects } from './Effects';
 import { Heliosphere } from './Heliosphere';
 import { LightBeam } from './LightBeam';
+import { MilkyWay } from './MilkyWay';
 import { Moon } from './Moon';
 import { MoonOrbit } from './MoonOrbit';
 import { NearStars } from './NearStars';
@@ -87,6 +88,7 @@ export function SolarCanvas() {
       <PlanetNine />
       <OortCloud />
       <NearStars />
+      <MilkyWay />
       <LightBeam />
       <SightLines />
       <CameraRig />

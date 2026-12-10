@@ -10,8 +10,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > mit Tag und Nacht, eine brodelnde Sonne mit Korona und Schatten am
 > Saturnring (Phase 4a), ein Lichtstrahl in echter Lichtgeschwindigkeit und
 > eine Liste kommender Himmelsereignisse (Phase 4b), eine geführte Tour von der
-> Sonne bis Pluto und echte Klänge von Raumsonden (Phase 4c) und die
-> Nachbarsterne bis 50 Lichtjahre (Phase 5a). Wie es weitergeht, steht in
+> Sonne bis Pluto und echte Klänge von Raumsonden (Phase 4c), die
+> Nachbarsterne bis 50 Lichtjahre (Phase 5a) und ein Modell der Milchstraße
+> nach Messungen (Phase 5b). Wie es weitergeht, steht in
 > [PLAN.md](PLAN.md).
 
 ## Funktionen
@@ -63,6 +64,10 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   Namen und ein Infofeld. Sprungknöpfe führen zu Planeten, Oortscher Wolke und
   Nachbarsternen; eine Leiste unten links zeigt den Maßstab in Kilometern, AE
   oder Lichtjahren.
+- **Milchstraße:** ein Modell nach Messungen, kein Foto, denn von außen hat
+  sie niemand gesehen. Die Spiralarme folgen den Entfernungen von rund 200
+  Sternentstehungsgebieten, die Sonne liegt im Orion-Arm, 26.700 Lichtjahre
+  vom Zentrum. Wo nicht gemessen ist, sind die Arme blasser.
 - **Tour:** zehn Stationen von der Sonne bis Pluto, je mit einer kurzen Tafel.
   Die Kamera fliegt hin und kreist langsam; die Tour läuft von selbst weiter
   oder auf Knopfdruck.
@@ -160,6 +165,7 @@ src/
   data/sounds.ts      Klänge aus dem All: Datei, Erklärung, Quelle
   data/nearStars.ts   Sterne bis 50 Lichtjahre (erzeugt von scripts/fetch-hyg.py)
   data/stars.ts       Bekannte Nachbarsterne: Namen, Texte, Infofeld
+  data/milkyWay.ts    Milchstraße: Spiralarme (Reid u. a. 2019), Balken, Infofeld
   audio/sound.ts      Ton: Hintergrundklang (Web Audio) und Aufnahmen
   data/voyagerPath.ts Bahnen der Voyagers (erzeugt von scripts/fetch-voyager.py)
   sim/                Rechenkern ohne React und Three.js
@@ -176,6 +182,7 @@ src/
     belt.ts             Liest die Gürteldaten und rechnet wie der Shader
     rotation.ts         Eigendrehung für die Anzeige
     starColor.ts        Sternfarbe aus dem Farbindex B-V
+    galaxy.ts           Spiralarme, galaktische Koordinaten, Punktwolke der Milchstraße
     events.ts           Finsternisse, Transits, Konjunktionen, Planetenparaden
     light.ts            Lichtlaufzeit von der Sonne
     fixtures/           Referenzwerte von JPL Horizons für die Tests
@@ -199,7 +206,9 @@ src/
     LightBeam.tsx       Lichtstrahl von der Sonne zum gewählten Körper
     SightLines.tsx      Sichtlinien von der Erde zu einem Ereignis
     NearStars.tsx       Nachbarsterne, ihre Namen und die Abstandsringe
-    outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke und Sonden
+    MilkyWay.tsx        Milchstraße als Punktwolke mit Namen der Arme
+    labelLayout.ts      Namen entflechten und auf den Bildschirm projizieren
+    outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke, Sonden, Sterne, Milchstraße
     …                   Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
     bodySearch.ts       Trefferlogik der Suche
@@ -207,7 +216,8 @@ src/
     eventText.ts        Titel und Beschreibung der Ereignisse
     LightRow.tsx        Lichtlaufzeit im Infofeld, startet den Lichtstrahl
     TourPanel.tsx       Tafel der Tour mit Weiter, Zurück und Restzeit
-    StageSwitch.tsx     Sprung zu Planeten, Oortscher Wolke, Nachbarsternen
+    StageSwitch.tsx     Sprung zu Planeten, Oortscher Wolke, Nachbarsternen, Milchstraße
+    GalaxyNote.tsx      Hinweis „Modell nach Messungen, kein Foto“
     ScaleBar.tsx        Maßstabsleiste; die Länge rechnet scaleBarLength.ts
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
@@ -317,6 +327,10 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
 - Nachbarsterne: [HYG-Datenbank v4.1](https://github.com/astronexus/HYG-Database)
   unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Die
   daraus erzeugte Liste `src/data/nearStars.ts` steht unter derselben Lizenz.
+- Milchstraße: eigenes Modell. Spiralarme nach
+  [Reid u. a. 2019](https://arxiv.org/abs/1910.03357) (ApJ 885, 131),
+  Abstand zum Zentrum nach GRAVITY Collaboration 2019, Balken nach Wegg,
+  Gerhard & Portail 2015.
 - Klänge: Aufnahmen der Plasmawellen-Instrumente von Cassini, Voyager 1 und
   Injun 3, bereitgestellt von NASA und der
   [University of Iowa](https://space-audio.org/) unter

@@ -38,7 +38,8 @@ function isFeature(body: HelioBody | Moon | Feature): body is Feature {
     body.kind === 'region' ||
     body.kind === 'probe' ||
     body.kind === 'star' ||
-    body.kind === 'nearStar'
+    body.kind === 'nearStar' ||
+    body.kind === 'galaxy'
   );
 }
 

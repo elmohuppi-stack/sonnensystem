@@ -9,14 +9,16 @@
  * Brown & Batygin (2021) für Planet Neun.
  */
 import type { Credit } from './bodies';
+import { milkyWayInfo } from './milkyWay';
 import { namedStars } from './stars';
 import { sunInfo } from './sunInfo';
 
 /**
  * `star` ist nur die Sonne (sunInfo.ts), `nearStar` ein Stern der Nachbarschaft
- * (stars.ts); beide stehen in Suche und Infofeld wie ein Bereich.
+ * (stars.ts), `galaxy` die Milchstraße (milkyWay.ts); sie stehen in Suche und
+ * Infofeld wie ein Bereich.
  */
-export type FeatureKind = 'region' | 'probe' | 'star' | 'nearStar';
+export type FeatureKind = 'region' | 'probe' | 'star' | 'nearStar' | 'galaxy';
 
 export interface FeatureFact {
   icon: string;
@@ -179,7 +181,7 @@ export const features: readonly Feature[] = [
 ];
 
 export const featureById = new Map<string, Feature>(
-  [sunInfo, ...features, ...namedStars].map((f) => [f.id, f] as const),
+  [sunInfo, ...features, ...namedStars, milkyWayInfo].map((f) => [f.id, f] as const),
 );
 
 export const probes = features.filter((f) => f.kind === 'probe');
