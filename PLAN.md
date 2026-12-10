@@ -455,7 +455,7 @@ In drei Schritten, jeder für sich lieferbar.
   nichts Messbares.
 - **Datenmenge:** JS 1,47 MB (422 KB gzip), keine neuen Texturen.
 
-#### Phase 3d – Weiter hinaus (Wünsche vom 10.12.2026)
+#### Phase 3d – Weiter hinaus (Wünsche vom 10.12.2026) ✅ umgesetzt am 10.12.2026
 
 - [x] Eigendrehung: Grenze von einer Umdrehung in 4 Sekunden anheben oder als
       Schalter „echte Drehung“ anbieten (Flimmern bei schnellem Zeitraffer)
@@ -568,14 +568,64 @@ In drei Schritten, jeder für sich lieferbar.
 
 ### Phase 4 – Erlebnis
 
-- [ ] Erde: Shader für Tag und Nacht mit Stadtlichtern, Wolkenschicht,
+Aufgeteilt wie Phase 3, jede Teilphase wird für sich fertig und deployt.
+
+#### Phase 4a – Licht und Oberflächen ✅ umgesetzt am 10.12.2026
+
+- [x] Erde: Shader für Tag und Nacht mit Stadtlichtern, Wolkenschicht,
       Atmosphärenrand
-- [ ] Sonne: Shader für die brodelnde Oberfläche, Korona
-- [ ] Schatten zwischen Saturn und seinen Ringen
+- [x] Sonne: Shader für die brodelnde Oberfläche, Korona
+- [x] Schatten zwischen Saturn und seinen Ringen
+
+**Ergebnis und Abweichungen**
+
+- **Erde** (`src/scene/Earth.tsx`): eigener Shader statt Standardmaterial,
+  beleuchtet wie die anderen Planeten (Lambert, gleiches Umgebungslicht). Die
+  Sonnenrichtung kommt pro Pixel aus der Lage der Sonne im Kameraraum, gesetzt
+  in `onBeforeRender`. Auf der Nachtseite leuchten die Städte aus der
+  Nachtkarte, hinter Wolken gedämpft. Im Meer spiegelt sich die Sonne; Meer
+  ist, wo in der Tageskarte Blau deutlich überwiegt (eine Glanzkarte gibt es
+  nicht). Die Wolken liegen als eigene Kugel 0,8 % über dem Boden, werfen
+  einen leichten Schatten und ziehen mit 4 % der Eigendrehung gegen den
+  Boden, also nur, wenn die Zeit läuft. An der Tag-Nacht-Grenze färben sie
+  sich rötlich. Die Lufthülle ist ein Saum bis 3,5 % über dem Boden, blau auf
+  der Tagseite, orange an der Grenze, aus auf der Nachtseite. Bei Echtzeit
+  stimmt die Beleuchtung mit der Uhrzeit (geprüft: 18:30 Uhr Weltzeit, Sonne
+  über Mexiko, Europa nachts beleuchtet).
+- **Texturen:** Nacht- und Wolkenkarte von Solar System Scope (CC BY 4.0),
+  wie die übrigen.
+- **Sonne** (`src/scene/Sun.tsx`): Die Karte wird von bewegtem Rauschen
+  überlagert, großräumige Zellen, die sich langsam verziehen, dazu feine
+  Granulation. Zum Rand hin wird sie dunkler und röter (Randverdunkelung).
+  Die Korona ist eine Scheibe, die immer zur Kamera zeigt, mit Strahlen aus
+  Rauschen nach Richtung und einem schmalen rötlichen Saum. Sie reicht
+  2,5 Sonnenradien weit, damit sie bei „Schön“ die Merkurbahn frei lässt. Das
+  Brodeln läuft in echter Zeit und steht bei Pause still. Das Leuchten macht
+  weiter der Bloom-Effekt.
+- **Saturnring** (`src/scene/ringShadow.ts`, `Ring.tsx`): Schatten in beide
+  Richtungen, gerechnet im lokalen Raum der Kugel, wo sie eine Einheitskugel
+  ist. Der Ring prüft für jedes Pixel, ob die Linie zur Sonne die Kugel
+  trifft (weicher Rand). Die Kugel prüft, wo die Linie zur Sonne die
+  Ringebene schneidet; die Deckkraft der Ringkarte dort bestimmt den Schatten,
+  so wirft die Cassini-Teilung einen hellen Streifen. Gilt auch für Haumea,
+  die sich als dreiachsiges Ellipsoid unter ihrem Ring dreht. Der Ring bleibt
+  sonst unbeleuchtet wie bisher. Im Dezember 2026 steht die Sonne 8,7° unter
+  der Ringebene: Der Schatten ist ein schmales Band knapp nördlich des
+  Äquators. 2017 (+26,7°) und 2003 (−26,4°) liegt er breit auf einer
+  Halbkugel.
+- **Offen:** Die Sonne lässt sich weder auswählen noch suchen; für die Tour
+  in 4c braucht es das. Wer während eines Maßstabswechsels einen Körper
+  wählt, bleibt weiter in der Übersicht stehen (bekannt seit 3d).
+
+#### Phase 4b – Zeit und Ereignisse
+
 - [ ] Lichtlaufzeit: Ein Lichtstrahl läuft mit echter Geschwindigkeit von der
       Sonne zu einem gewählten Planeten
 - [ ] Ereignisse (`events.ts`): kommende Finsternisse, Konjunktionen und
       Planetenparaden als Liste, ein Klick springt zum Datum
+
+#### Phase 4c – Tour und Ton
+
 - [ ] Geführte Tour von der Sonne bis Pluto mit Texttafeln und automatischer
       Kamera
 - [ ] Ton: Ambient-Klang, NASA-„Planetenklänge“ beim Auswählen, stummschaltbar

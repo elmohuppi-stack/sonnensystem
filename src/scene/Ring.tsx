@@ -1,15 +1,66 @@
-import { useEffect, useMemo } from 'react';
-import { DoubleSide, RingGeometry, Vector3 } from 'three';
+import { type RefObject, useEffect, useMemo } from 'react';
+import {
+  Color,
+  DoubleSide,
+  Matrix4,
+  type Object3D,
+  RingGeometry,
+  ShaderMaterial,
+  type Texture,
+  Vector3,
+} from 'three';
 import type { RingDisplay } from '../data/bodies';
+import { PLANET_SHADOW_GLSL, type RingShadow, sunInLocal } from './ringShadow';
 import { useColorTexture } from './textures';
 
 interface RingProps {
   ring: RingDisplay;
   planetRadius: number;
+  /** Die Kugel des Körpers; ihr Schatten fällt auf den Ring. */
+  body: RefObject<Object3D | null>;
+  /** Bekommt die Ringkarte, damit der Ring auch auf die Kugel Schatten wirft. */
+  ringShadow: RingShadow | null;
 }
 
+const vertexShader = /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  uniform mat4 uToBody;
+  varying vec2 vUv;
+  varying vec3 vBody;
+  void main() {
+    vUv = uv;
+    vBody = (uToBody * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #include <logdepthbuf_vertex>
+  }
+`;
+
+const fragmentShader = /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  uniform sampler2D uMap;
+  uniform float uTextured;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform vec3 uSunBody;
+  varying vec2 vUv;
+  varying vec3 vBody;
+  ${PLANET_SHADOW_GLSL}
+
+  void main() {
+    #include <logdepthbuf_fragment>
+    vec4 base = uTextured > 0.5 ? texture2D(uMap, vUv) : vec4(uColor, uOpacity);
+    // Im Schatten des Körpers bleibt nur ein Rest Streulicht
+    float light = mix(0.08, 1.0, planetShadow(vBody, uSunBody));
+    gl_FragColor = vec4(base.rgb * light, base.a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
 /** Ring in der Äquatorebene. Die Textur ist ein Streifen von innen nach außen. */
-export function Ring({ ring, planetRadius }: RingProps) {
+export function Ring({ ring, planetRadius, body, ringShadow }: RingProps) {
   const geometry = useMemo(() => {
     const inner = planetRadius * ring.innerRadius;
     const outer = planetRadius * ring.outerRadius;
@@ -31,23 +82,77 @@ export function Ring({ ring, planetRadius }: RingProps) {
 
   return (
     <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]}>
-      {/* Unbeleuchtet: Die Sonne steht in der Bahnebene und würde den Ring nur streifen. */}
+      {/* Sonst unbeleuchtet: Die Sonne steht in der Bahnebene und würde den Ring nur streifen. */}
       {ring.texture ? (
-        <TexturedRingMaterial texture={ring.texture} />
-      ) : (
-        <meshBasicMaterial
-          color={ring.color ?? 'white'}
-          opacity={ring.opacity ?? 0.5}
-          transparent
-          side={DoubleSide}
-          depthWrite={false}
+        <TexturedRingMaterial
+          texture={ring.texture}
+          ring={ring}
+          body={body}
+          ringShadow={ringShadow}
         />
+      ) : (
+        <RingMaterial map={null} ring={ring} body={body} />
       )}
     </mesh>
   );
 }
 
-function TexturedRingMaterial({ texture }: { texture: string }) {
+function TexturedRingMaterial({
+  texture,
+  ring,
+  body,
+  ringShadow,
+}: {
+  texture: string;
+  ring: RingDisplay;
+  body: RefObject<Object3D | null>;
+  ringShadow: RingShadow | null;
+}) {
   const map = useColorTexture(texture);
-  return <meshBasicMaterial map={map} transparent side={DoubleSide} depthWrite={false} />;
+  useEffect(() => {
+    if (ringShadow) ringShadow.uniforms.uRingMap.value = map;
+  }, [map, ringShadow]);
+  return <RingMaterial map={map} ring={ring} body={body} />;
+}
+
+function RingMaterial({
+  map,
+  ring,
+  body,
+}: {
+  map: Texture | null;
+  ring: RingDisplay;
+  body: RefObject<Object3D | null>;
+}) {
+  const material = useMemo(() => {
+    const toBody = new Matrix4();
+    const inverse = new Matrix4();
+    const m = new ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      uniforms: {
+        uMap: { value: map },
+        uTextured: { value: map ? 1 : 0 },
+        uColor: { value: new Color(ring.color ?? 'white') },
+        uOpacity: { value: ring.opacity ?? 0.5 },
+        uToBody: { value: toBody },
+        uSunBody: { value: new Vector3() },
+      },
+      transparent: true,
+      side: DoubleSide,
+      depthWrite: false,
+    });
+    // Ring und Sonne in den Raum der Kugel umrechnen, in dem sie eine Einheitskugel ist
+    m.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
+      const sphere = body.current;
+      if (!sphere) return;
+      sunInLocal(sphere, inverse, m.uniforms.uSunBody?.value as Vector3);
+      toBody.multiplyMatrices(inverse, object.matrixWorld);
+    };
+    return m;
+  }, [map, ring.color, ring.opacity, body]);
+
+  useEffect(() => () => material.dispose(), [material]);
+
+  return <primitive object={material} attach="material" />;
 }

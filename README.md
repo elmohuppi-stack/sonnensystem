@@ -6,13 +6,20 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > Maßstäbe, Pluto, 22 Monde, Asteroiden- und Kuipergürtel mit Ceres, Vesta,
 > Eris, Haumea und Makemake, Komet Halley mit Schweif, eine Suche, ein
 > Schalter für die echte Eigendrehung, die Heliosphäre mit Voyager 1 und 2, die
-> Oortsche Wolke und der hypothetische Planet Neun (Phase 3d). Wie es
-> weitergeht, steht in [PLAN.md](PLAN.md).
+> Oortsche Wolke und der hypothetische Planet Neun (Phase 3d), dazu eine Erde
+> mit Tag und Nacht, eine brodelnde Sonne mit Korona und Schatten am
+> Saturnring (Phase 4a). Wie es weitergeht, steht in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
 - Sonne, acht Planeten und Pluto in 3D, mit Texturen. Die Milchstraße bildet
-  den Hintergrund, die Sonne leuchtet.
+  den Hintergrund.
+- **Erde:** Tag- und Nachtseite mit Stadtlichtern, ziehende Wolken, ein blauer
+  Saum der Lufthülle und die Sonne, die sich im Meer spiegelt. Bei Echtzeit
+  liegt die Tag-Nacht-Grenze dort, wo sie gerade wirklich liegt.
+- **Sonne:** brodelnde Oberfläche, zum Rand hin dunkler, mit Korona.
+- **Saturn:** Der Ring wirft seinen Schatten auf den Planeten und der Planet
+  seinen auf den Ring, je nach Datum (die Lage ändert sich über 29 Jahre).
 - **Monde:** der Erdmond, Phobos und Deimos, die vier Galileischen Monde, die
   sieben großen Saturnmonde von Mimas bis Iapetus, die fünf großen Uranusmonde
   von Miranda bis Oberon, Triton, Charon und Dysnomia (der Mond von Eris), jeder
@@ -153,8 +160,11 @@ src/
     OortCloud.tsx       Oortsche Wolke als Punkte
     Probe.tsx           Raumsonde mit ihrem Weg seit dem Start
     PlanetNine.tsx      Band der möglichen Bahnen von Planet Neun
+    Earth.tsx           Erde: Tag und Nacht, Wolken, Lufthülle (Shader)
+    Sun.tsx             Sonne: brodelnde Oberfläche und Korona (Shader)
+    ringShadow.ts       Schatten zwischen Körper und Ring, als GLSL
     outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke und Sonden
-    …                   Sonne, Planeten, Monde, Ring, Bahnen, Kamera, Effekte
+    …                   Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
     bodySearch.ts       Trefferlogik der Suche
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum

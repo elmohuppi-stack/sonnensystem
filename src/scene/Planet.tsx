@@ -4,7 +4,9 @@ import { useMemo, useRef } from 'react';
 import { BufferGeometry, Float32BufferAttribute, type Group, type Mesh, Vector3 } from 'three';
 import type { HelioBody } from '../data/bodies';
 import { useSim } from '../store';
+import { EarthLayers } from './Earth';
 import { Ring } from './Ring';
+import { createRingShadow } from './ringShadow';
 import { Surface } from './Surface';
 import { createSpinner } from './spin';
 import { placeRelative, world } from './world';
@@ -47,6 +49,13 @@ export function Planet({ planet }: { planet: HelioBody }) {
   );
   const [ex, ey, polar] = planet.display.shape ?? [1, 1, 1];
   const shape: [number, number, number] = [ex, polar, ey];
+  const ring = planet.display.ring;
+  // Gemeinsam für Kugel und Ring: Der Ring trägt seine Karte ein, die Kugel liest sie
+  // für den Schatten. Abhängig von den Zahlen, nicht vom (jedes Mal neuen) shape-Array.
+  const ringShadow = useMemo(
+    () => (ring ? createRingShadow(ring, [ex, polar, ey]) : null),
+    [ring, ex, polar, ey],
+  );
   useCursor(hovered);
   // Der ausgewählte Körper braucht keinen Namen im Bild; das Infofeld nennt ihn.
   const emphasized = hovered && !selected;
@@ -97,13 +106,23 @@ export function Planet({ planet }: { planet: HelioBody }) {
       <group ref={pole}>
         {/* Unförmige Körper wie Haumea: lange Achse am Äquator, sie dreht sich mit */}
         <mesh ref={body} scale={shape}>
-          <sphereGeometry args={[1, 48, 24]} />
-          <Surface
-            texture={planet.display.texture}
-            color={planet.display.surfaceColor ?? planet.display.color}
-          />
+          {planet.id === 'earth' ? (
+            <>
+              <sphereGeometry args={[1, 96, 48]} />
+              <EarthLayers />
+            </>
+          ) : (
+            <>
+              <sphereGeometry args={[1, 48, 24]} />
+              <Surface
+                texture={planet.display.texture}
+                color={planet.display.surfaceColor ?? planet.display.color}
+                ringShadow={ringShadow}
+              />
+            </>
+          )}
         </mesh>
-        {planet.display.ring && <Ring ring={planet.display.ring} planetRadius={1} />}
+        {ring && <Ring ring={ring} planetRadius={1} body={body} ringShadow={ringShadow} />}
       </group>
 
       <points geometry={marker}>

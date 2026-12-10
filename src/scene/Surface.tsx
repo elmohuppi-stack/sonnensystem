@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import type { MeshStandardMaterial } from 'three';
+import type { RingShadow } from './ringShadow';
 import { useColorTexture } from './textures';
 
 interface SurfaceProps {
@@ -9,12 +10,26 @@ interface SurfaceProps {
   color: string;
   /** Für Körper, die ein- und ausblenden. */
   transparent?: boolean;
+  /** Schatten des eigenen Rings auf der Oberfläche. */
+  ringShadow?: RingShadow | null;
+}
+
+/** Nur setzen, wenn es einen Ring gibt: three ruft onBeforeCompile immer auf. */
+function shadowProps(ringShadow?: RingShadow | null) {
+  return ringShadow
+    ? { onBeforeCompile: ringShadow.onBeforeCompile, onBeforeRender: ringShadow.onBeforeRender }
+    : {};
 }
 
 /** Matte Oberfläche eines Körpers, mit Karte oder einfarbig. */
-export function Surface({ ref, texture, color, transparent = false }: SurfaceProps) {
+export function Surface({ ref, texture, color, transparent = false, ringShadow }: SurfaceProps) {
   return texture ? (
-    <TexturedSurface ref={ref} texture={texture} transparent={transparent} />
+    <TexturedSurface
+      ref={ref}
+      texture={texture}
+      transparent={transparent}
+      ringShadow={ringShadow}
+    />
   ) : (
     <meshStandardMaterial
       ref={ref}
@@ -22,6 +37,7 @@ export function Surface({ ref, texture, color, transparent = false }: SurfacePro
       roughness={1}
       metalness={0}
       transparent={transparent}
+      {...shadowProps(ringShadow)}
     />
   );
 }
@@ -30,10 +46,12 @@ function TexturedSurface({
   ref,
   texture,
   transparent,
+  ringShadow,
 }: {
   ref?: Ref<MeshStandardMaterial>;
   texture: string;
   transparent: boolean;
+  ringShadow?: RingShadow | null;
 }) {
   const map = useColorTexture(texture);
   return (
@@ -43,6 +61,7 @@ function TexturedSurface({
       roughness={1}
       metalness={0}
       transparent={transparent}
+      {...shadowProps(ringShadow)}
     />
   );
 }
