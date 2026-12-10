@@ -43,8 +43,27 @@ npm run dev         # Entwicklungsserver auf http://localhost:3000
 | `npm run typecheck` | TypeScript prüfen |
 | `npm run lint` | Lint und Formatierung prüfen |
 | `npm run format` | Lint- und Formatierungsfehler automatisch beheben |
+| `npm run to-games` | Prüfen, bauen und in die Spielesammlung kopieren (siehe unten) |
 
 Vor einem Commit sollten `lint`, `typecheck` und `test` grün sein.
+
+## In der Spielesammlung
+
+Ausgeliefert wird das Sonnensystem in der Spielesammlung unter
+[games.elmarhepp.de/games/sonnensystem/](https://games.elmarhepp.de/games/sonnensystem/),
+genau wie Frontier. Dort liegt nur der fertige Build mit relativen Pfaden. Die
+Links „← Alle Spiele“, Impressum und Datenschutz im Kopf zeigen deshalb auf die
+Sammlung.
+
+```bash
+npm run to-games   # Lint, Typen, Tests, Build, dann ../games/games/sonnensystem/ komplett ersetzen
+cd ../games
+git add games/sonnensystem && git commit -m "Sonnensystem: … (sonnensystem <commit>)"
+git push && ./deploy.sh main elmarhepp
+```
+
+Das Repo `games` muss dazu neben diesem liegen. Im Commit dort den Commit von
+hier nennen.
 
 ## Aufbau
 
@@ -57,6 +76,7 @@ src/
   App.tsx             Setzt alles zusammen
   main.tsx            Einstieg
 public/favicon.svg
+scripts/to-games.sh   Build in die Spielesammlung kopieren
 ```
 
 Zwei Regeln halten den Code übersichtlich:

@@ -15,7 +15,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "to-games": "bash scripts/to-games.sh"
   },
   "dependencies": {
     "react": "~19.3.1",

@@ -5,6 +5,12 @@ import { Controls } from './ui/Controls';
 import { InfoPanel } from './ui/InfoPanel';
 import { PlanetList } from './ui/PlanetList';
 
+const SAMMLUNG = {
+  uebersicht: '../../index.html',
+  impressum: 'https://elmarhepp.de/impressum',
+  datenschutz: '../../datenschutz.html',
+} as const;
+
 export default function App() {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
@@ -24,6 +30,24 @@ export default function App() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#0a0a1a] text-white">
       <header className="relative z-10 bg-linear-to-b from-[#0f0f2e] to-transparent px-4 py-3 text-center md:py-4">
+        {/* Pflichtlinks der Spielesammlung (games.elmarhepp.de), Pfade relativ zu games/sonnensystem/ */}
+        <nav
+          aria-label="Spielesammlung"
+          className="mb-1 flex justify-between text-[11px] text-gray-500 md:absolute md:inset-x-4 md:top-2 md:mb-0"
+        >
+          <a href={SAMMLUNG.uebersicht} className="hover:text-gray-300">
+            ← Alle Spiele
+          </a>
+          <span>
+            <a href={SAMMLUNG.impressum} className="hover:text-gray-300">
+              Impressum
+            </a>
+            {' · '}
+            <a href={SAMMLUNG.datenschutz} className="hover:text-gray-300">
+              Datenschutz
+            </a>
+          </span>
+        </nav>
         <h1 className="bg-linear-to-r from-yellow-300 via-orange-300 to-blue-400 bg-clip-text text-xl font-bold sm:text-2xl text-transparent md:text-3xl">
           Interaktives Sonnensystem
         </h1>
