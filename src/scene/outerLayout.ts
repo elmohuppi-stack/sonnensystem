@@ -1,7 +1,7 @@
 /**
- * Kamerarahmen für Heliosphäre, Oortsche Wolke, Raumsonden, Sterne und Milchstraße.
+ * Kamerarahmen für Heliosphäre, Oortsche Wolke, Raumsonden, Sterne und Galaxien.
  */
-import { DISK_RADIUS_KPC, LY_PER_KPC } from '../data/milkyWay';
+import { LY_PER_KPC, MILKY_WAY_FRAME_LY } from '../data/milkyWay';
 import { NEAR_STARS_MAX_LY } from '../data/nearStars';
 import { type Feature, OORT_OUTER_AU } from '../data/outer';
 import type { Stage } from '../store';
@@ -20,12 +20,12 @@ const SUN_FRAME = 1.4;
 /** Um einen Nachbarstern zeigt die Kamera so viele Lichtjahre: Proxima neben Alpha Centauri. */
 const NEAR_STAR_FRAME_LY = 0.4;
 
-/** Die Übersicht der Milchstraße zeigt die ganze Scheibe, die Sonne frei über der Steuerleiste. */
-const GALAXY_FRAME_LY = 1.05 * DISK_RADIUS_KPC * LY_PER_KPC;
+/** Die Übersicht der Lokalen Gruppe: um ihre Mitte so viele kpc. */
+export const LOCAL_GROUP_FRAME_KPC = 750;
 
 /** Halbe Breite dessen, was die Kamera beim Anflug zeigt, in Szeneneinheiten. */
 export function featureExtent(feature: Feature, level: number): number {
-  if (feature.kind === 'galaxy') return sceneUnitsPerLy(level) * GALAXY_FRAME_LY;
+  if (feature.kind === 'galaxy') return sceneUnitsPerLy(level) * (feature.frameLy ?? 0);
   // Die Sonne mit etwas Korona drumherum
   if (feature.kind === 'star') return sunRadius(level) * SUN_FRAME;
   if (feature.kind === 'nearStar') return sceneUnitsPerLy(level) * NEAR_STAR_FRAME_LY;
@@ -45,6 +45,7 @@ export function outermostRadius(level: number): number {
 export function stageRadius(stage: Stage, level: number): number {
   if (stage === 'oort') return outermostRadius(level);
   if (stage === 'sterne') return NEAR_STARS_MAX_LY * sceneUnitsPerLy(level);
-  if (stage === 'galaxis') return GALAXY_FRAME_LY * sceneUnitsPerLy(level);
+  if (stage === 'galaxis') return MILKY_WAY_FRAME_LY * sceneUnitsPerLy(level);
+  if (stage === 'gruppe') return LOCAL_GROUP_FRAME_KPC * LY_PER_KPC * sceneUnitsPerLy(level);
   return systemRadius(level);
 }

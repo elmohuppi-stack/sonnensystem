@@ -121,6 +121,9 @@ export const BAR = { halfLengthKpc: 5.0, angleDeg: 27 } as const;
 /** So weit reicht die Sternscheibe, die das Modell zeigt, in kpc. */
 export const DISK_RADIUS_KPC = 16;
 
+/** Die Übersicht der Milchstraße zeigt die ganze Scheibe, die Sonne frei über der Steuerleiste. */
+export const MILKY_WAY_FRAME_LY = 1.05 * DISK_RADIUS_KPC * LY_PER_KPC;
+
 /** Die Milchstraße in Suche und Infofeld. */
 export const milkyWayInfo: Feature = {
   id: MILKY_WAY_ID,
@@ -146,4 +149,5 @@ export const milkyWayInfo: Feature = {
     },
   ],
   source: REID_2019,
+  frameLy: MILKY_WAY_FRAME_LY,
 };

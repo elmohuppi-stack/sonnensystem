@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { localGalaxyInfos } from './data/localGroupInfo';
 import { MILKY_WAY_ID } from './data/milkyWay';
 import { namedStars } from './data/stars';
 import { TOUR } from './data/tour';
@@ -9,7 +10,7 @@ import type { SkyEvent } from './sim/events';
 export type Quality = 'high' | 'low';
 
 /** Stufen des Zooms, je mit eigener Übersicht: das Planetensystem, die Oortsche Wolke, die Nachbarsterne. */
-export type Stage = 'planeten' | 'oort' | 'sterne' | 'galaxis';
+export type Stage = 'planeten' | 'oort' | 'sterne' | 'galaxis' | 'gruppe';
 
 /** Ein Lichtstrahl von der Sonne zu einem Körper; `speed` 1 ist echte Lichtgeschwindigkeit. */
 export interface LightBeam {
@@ -77,8 +78,11 @@ interface SimState {
 
 const STAR_IDS = new Set(namedStars.map((s) => s.id));
 
+const LOCAL_GALAXY_IDS = new Set(localGalaxyInfos.map((g) => g.id));
+
 function stageOf(id: string): Stage {
   if (id === MILKY_WAY_ID) return 'galaxis';
+  if (LOCAL_GALAXY_IDS.has(id)) return 'gruppe';
   return STAR_IDS.has(id) ? 'sterne' : 'planeten';
 }
 

@@ -27,6 +27,7 @@ function kmLabel(km: number): string {
 }
 
 function lyLabel(ly: number): string {
+  if (ly >= 1e6) return `${number(ly / 1e6, 2)} Mio. Lichtjahre`;
   return `${number(ly, 2)} ${ly === 1 ? 'Lichtjahr' : 'Lichtjahre'}`;
 }
 

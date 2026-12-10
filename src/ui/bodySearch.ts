@@ -3,6 +3,7 @@
  * Kleinschreibung oder Akzente, mit einem Tippfehler Spielraum.
  */
 import { type HelioBody, planets } from '../data/bodies';
+import { localGalaxyInfos } from '../data/localGroupInfo';
 import { milkyWayInfo } from '../data/milkyWay';
 import { type Moon, moons } from '../data/moons';
 import { type Feature, features } from '../data/outer';
@@ -28,6 +29,13 @@ const ALIASES: Record<string, readonly string[]> = {
   oort: ['Oortwolke', 'Oort'],
   planet9: ['Planet X', 'Planet 9', 'Neunter Planet', 'Persephone', 'Caelus'],
   milkyway: ['Galaxis', 'Galaxie', 'Sagittarius A*', 'Spiralarme'],
+  andromeda: ['Andromedanebel', 'M31', 'Andromeda'],
+  triangulum: ['Dreiecksnebel', 'M33'],
+  lmc: ['LMC', 'Magellansche Wolke'],
+  smc: ['SMC', 'Magellansche Wolke'],
+  'sagittarius-dwarf': ['Sagittarius dSph', 'SagDEG'],
+  m110: ['NGC 205'],
+  'barnard-galaxy': ['NGC 6822'],
 };
 
 const KIND_HINT: Record<HelioBody['kind'], string> = {
@@ -74,6 +82,7 @@ export const SEARCH_ENTRIES: readonly SearchEntry[] = [
   ...features.map((f) => entry(f, f.hint)),
   ...namedStars.map((s) => entry(s, s.hint)),
   entry(milkyWayInfo, milkyWayInfo.hint),
+  ...localGalaxyInfos.map((g) => entry(g, g.hint)),
 ];
 
 /** Höchstens ein Buchstabe falsch, zu viel, zu wenig oder mit dem Nachbarn vertauscht? */

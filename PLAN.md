@@ -839,10 +839,63 @@ Markierung.
   Tiefe auf genau 1, und Namen fielen zufällig weg. Ob ein Name vor der Kamera
   liegt, wird jetzt im Kameraraum geprüft (`src/scene/labelLayout.ts`), für
   Sterne und Milchstraße.
-#### Phase 5c – Lokale Gruppe
+#### Phase 5c – Lokale Gruppe ✅ umgesetzt am 10.12.2026
 
-- [ ] **Lokale Gruppe:** Andromeda, Dreiecksnebel, Magellansche Wolken und die
+- [x] **Lokale Gruppe:** Andromeda, Dreiecksnebel, Magellansche Wolken und die
       Zwerggalaxien mit Entfernungen aus dem McConnachie-Katalog.
+
+**Ergebnis und Abweichungen**
+
+- **Katalog** (`src/data/localGroup.ts`, erzeugt von
+  `scripts/fetch-local-group.py`): McConnachie 2012 (AJ 144, 4), fortgeführt
+  bis Januar 2021, als FITS-Tabelle vom kanadischen Datenzentrum CADC. Das
+  Skript liest sie ohne Abhängigkeiten. Übernommen sind 95 Galaxien bis
+  1.500 kpc (4,9 Mio. Lichtjahre) von der Sonne: Ort aus RA, Dek und
+  Entfernungsmodul, umgerechnet in Ekliptik-Koordinaten wie der Rest der App,
+  dazu Helligkeit, Halblichtradius, Elliptizität und Positionswinkel. Einträge
+  mit „*“ (noch nicht sicher als Galaxie bestätigt) fehlen.
+- **Abweichungen im Katalog:** Die Andromeda-Galaxie selbst fehlt in der
+  Tabelle; Ort und Entfernung (783 kpc) stehen von Hand im Skript, nach den
+  Tabellen 1 und 2 des Papers. Für M31, M33, LMC und SMC misst die Rötung
+  E(B−V) auch den eigenen Staub der Galaxie; ihre absolute Helligkeit kommt
+  deshalb aus Tabelle 3 (M31: aus V = 3,44 mit der Vordergrund-Rötung 0,062).
+- **Form:** Andromeda, die Dreiecksgalaxie und die Große Magellansche Wolke
+  sind geneigte Scheiben mit Bulge und leichten Spiralarmen (Neigung 77°, 54°
+  und 35°; Skalenlängen 5,3, 1,5 und 1,5 kpc). Diese Werte stehen nicht im
+  Katalog und sind gerundet. Die Kleine Magellansche Wolke ist ein länglicher
+  Haufen, die übrigen 91 Zwerggalaxien sind Ellipsoide mit ihrer gemessenen
+  Größe, Elliptizität und Lage am Himmel.
+- **Darstellung** (`src/scene/LocalGroup.tsx`, Shader gemeinsam mit der
+  Milchstraße in `src/scene/glowPoints.ts`): wie die Milchstraße aus weichen
+  Flecken und einzelnen Sternen. Die Helligkeit je Fleck folgt aus einer
+  Flächenhelligkeit, die mit der Leuchtkraft wächst; beim Herauszoomen wird
+  eine Galaxie so von selbst kleiner und schwächer. Ferne Zwerge bleiben als
+  Punkte sichtbar.
+- **Bedienung:** Fünfter Sprungknopf „Lokale Gruppe“; auf dem Handy tragen die
+  Knöpfe kurze Namen (Oort, Sterne, Lok. Gruppe), damit alle in eine Zeile
+  passen. Die Übersicht blickt auf die Mitte zwischen Milchstraße und
+  Andromeda, quer zu ihrer Verbindungslinie. Elf Galaxien haben einen Namen,
+  ein Infofeld und stehen in der Suche: Andromeda, Dreiecksgalaxie, Große und
+  Kleine Magellansche Wolke, Sagittarius-Zwerggalaxie, M32, M110, Barnards
+  Galaxie, Leo I, Fornax und Sculptor. Fakten: Entfernung, Art, Leuchtkraft
+  und wie lange ihr Licht unterwegs war. Ein Klick auf einen Namen fliegt hin
+  und zeigt die Galaxie so, wie wir sie von hier aus sehen.
+  „Milchstraße · Sie sind hier“ führt zurück zur Milchstraße.
+- **Übergang:** Die Lokale Gruppe blendet zwischen 250.000 und 600.000
+  Lichtjahren Abstand der Kamera zur Sonne ein, in ihrer eigenen Stufe immer
+  (sonst blieben die nahen Magellanschen Wolken unsichtbar). In der Übersicht
+  der Milchstraße bleibt sie aus; die Sagittarius-Zwerggalaxie stünde dort als
+  heller Fleck über dem Zentrum. Die Namen der Spiralarme weichen ab 300.000
+  Lichtjahren denen der Galaxien.
+- **Kamera und Maßstab:** Die ferne Schnittebene liegt jetzt bei 10¹⁵
+  Einheiten; die Übersicht steht bei echten Größen gut 10¹² Einheiten weit
+  draußen. Die Maßstabsleiste zeigt dort „Mio. Lichtjahre“. Namen, die am
+  rechten Rand nicht mehr passen, stehen links vom Punkt.
+- **Layout bei mittlerer Breite:** Zwischen 768 und 1280 Pixeln lag die
+  Zeitleiste über der linken Spalte, und die Quellenzeile lag unter der
+  Zeitleiste. Die Zeitleiste rückt dort jetzt rechts neben die Spalte, die
+  Quellen stehen in einer eigenen Zeile unter der Szene, und Info-, Tour- und
+  Ereignisfeld richten ihre Höhe nach der gemessenen Höhe der Zeitleiste.
 
 ### Phase 6 – Spielen und Lernen
 

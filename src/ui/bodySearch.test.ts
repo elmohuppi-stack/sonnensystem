@@ -30,16 +30,18 @@ describe('Suche', () => {
   });
 
   it('Anfang vor Wortanfang vor Teilwort', () => {
-    // Erst Namen, die mit „ma“ beginnen, dann Van Maanens Stern (Wortanfang), dann
-    // Mimas und die Sterne, in denen „ma“ nur vorkommt
+    // Erst Namen, die mit „ma“ beginnen (auch „Magellansche Wolke“ für beide Wolken),
+    // dann Van Maanens Stern (Wortanfang), dann Mimas und die Sterne, in denen „ma“
+    // nur vorkommt; höchstens acht Treffer
     expect(ids('ma')).toEqual([
       'mars',
       'makemake',
+      'lmc',
+      'smc',
       'van-maanen',
       'mimas',
       'proxima',
       'alpha-cen-b',
-      'fomalhaut',
     ]);
     expect(ids('komet')).toEqual(['halley']);
     expect(ids('rop')).toEqual(['europa']);
@@ -78,6 +80,16 @@ describe('Suche', () => {
     expect(ids('Galaxis')[0]).toBe('milkyway');
     expect(ids('Sagittarius A')[0]).toBe('milkyway');
     expect(searchBodies('Milchstraße')[0]?.hint).toBe('Galaxie, als Modell');
+  });
+
+  it('findet die Galaxien der Lokalen Gruppe', () => {
+    expect(ids('Andromeda')[0]).toBe('andromeda');
+    expect(ids('M31')[0]).toBe('andromeda');
+    expect(ids('Dreiecksnebel')[0]).toBe('triangulum');
+    expect(ids('M33')[0]).toBe('triangulum');
+    expect([...ids('Magellan')].sort()).toEqual(['lmc', 'smc']);
+    expect(ids('NGC 6822')[0]).toBe('barnard-galaxy');
+    expect(searchBodies('Leo I')[0]?.hint).toBe('Zwerggalaxie');
   });
 
   it('liefert nichts für leere Eingaben oder Unbekanntes', () => {

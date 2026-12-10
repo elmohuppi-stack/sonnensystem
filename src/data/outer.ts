@@ -9,14 +9,15 @@
  * Brown & Batygin (2021) für Planet Neun.
  */
 import type { Credit } from './bodies';
+import { localGalaxyInfos } from './localGroupInfo';
 import { milkyWayInfo } from './milkyWay';
 import { namedStars } from './stars';
 import { sunInfo } from './sunInfo';
 
 /**
  * `star` ist nur die Sonne (sunInfo.ts), `nearStar` ein Stern der Nachbarschaft
- * (stars.ts), `galaxy` die Milchstraße (milkyWay.ts); sie stehen in Suche und
- * Infofeld wie ein Bereich.
+ * (stars.ts), `galaxy` die Milchstraße (milkyWay.ts) oder eine Galaxie der Lokalen
+ * Gruppe (localGroupInfo.ts); sie stehen in Suche und Infofeld wie ein Bereich.
  */
 export type FeatureKind = 'region' | 'probe' | 'star' | 'nearStar' | 'galaxy';
 
@@ -41,6 +42,8 @@ export interface Feature {
   source: Credit;
   /** Nur Bereiche: Abstand von der Sonne in AE, den die Kamera einrahmt. */
   frameAu?: number;
+  /** Nur Galaxien: halbe Breite in Lichtjahren, die die Kamera einrahmt. */
+  frameLy?: number;
 }
 
 /** Aus dieser Richtung strömt das interstellare Gas heran (Ekliptik J2000, IBEX). */
@@ -181,7 +184,9 @@ export const features: readonly Feature[] = [
 ];
 
 export const featureById = new Map<string, Feature>(
-  [sunInfo, ...features, ...namedStars, milkyWayInfo].map((f) => [f.id, f] as const),
+  [sunInfo, ...features, ...namedStars, milkyWayInfo, ...localGalaxyInfos].map(
+    (f) => [f.id, f] as const,
+  ),
 );
 
 export const probes = features.filter((f) => f.kind === 'probe');

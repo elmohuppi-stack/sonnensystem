@@ -31,7 +31,7 @@ export function TourPanel({ index }: { index: number }) {
     <aside
       aria-labelledby={titleId}
       aria-live="polite"
-      className="animate-fade-in absolute inset-x-2 bottom-[calc(var(--controls-h,7rem)+1.25rem)] z-20 max-h-[45%] overflow-y-auto rounded-2xl border border-amber-200/20 bg-black/75 p-3 backdrop-blur-xl sm:inset-x-4 sm:p-5 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100%-8rem)] md:w-80"
+      className="animate-fade-in absolute inset-x-2 bottom-[calc(var(--controls-h,7rem)+1.25rem)] z-20 max-h-[45%] overflow-y-auto rounded-2xl border border-amber-200/20 bg-black/75 p-3 backdrop-blur-xl sm:inset-x-4 sm:p-5 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100%-var(--controls-h,7rem)-3rem)] md:w-80"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-xs text-amber-200/80">

@@ -12,6 +12,7 @@ import { CometTail } from './CometTail';
 import { Effects } from './Effects';
 import { Heliosphere } from './Heliosphere';
 import { LightBeam } from './LightBeam';
+import { LocalGroup } from './LocalGroup';
 import { MilkyWay } from './MilkyWay';
 import { Moon } from './Moon';
 import { MoonOrbit } from './MoonOrbit';
@@ -38,7 +39,7 @@ export function SolarCanvas() {
       // die Nachbarsterne reichen aber 30 Millionen Einheiten weit. Ein logarithmischer
       // Tiefenpuffer hält Vorder- und Hintergrund trotzdem auseinander.
       gl={{ logarithmicDepthBuffer: true }}
-      camera={{ fov: 45, near: 1e-7, far: 1e12, position: [0, 70, 50] }}
+      camera={{ fov: 45, near: 1e-7, far: 1e15, position: [0, 70, 50] }}
       // Nur Klicks ins Leere der Leinwand; ein Klick auf einen Sternnamen (Html) läuft im
       // DOM bis hierher weiter und würde die Auswahl sonst gleich wieder löschen
       onPointerMissed={(event) => {
@@ -89,6 +90,7 @@ export function SolarCanvas() {
       <OortCloud />
       <NearStars />
       <MilkyWay />
+      <LocalGroup />
       <LightBeam />
       <SightLines />
       <CameraRig />

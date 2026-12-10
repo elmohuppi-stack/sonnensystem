@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { initSound } from './audio/sound';
 import { PLUTO_TEXTURE_CREDIT, planets, TEXTURE_CREDIT } from './data/bodies';
+import { MCCONNACHIE_CREDIT } from './data/localGroupInfo';
 import { USGS_TEXTURE_CREDIT } from './data/moons';
 import { featureById, features } from './data/outer';
 import { DAWN_TEXTURE_CREDIT, smallBodies } from './data/smallBodies';
@@ -148,42 +149,47 @@ export default function App() {
         <ScaleBar />
         <GalaxyNote className="absolute top-2 left-1/2 z-10 hidden -translate-x-1/2 md:block" />
         <Controls />
-
-        <p className="absolute right-3 bottom-2 z-10 hidden text-[10px] text-gray-500 lg:block">
-          Texturen:{' '}
-          <a href={TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
-            {TEXTURE_CREDIT.name}
-          </a>
-          ,{' '}
-          <a href={TEXTURE_CREDIT.licenseUrl} className="underline hover:text-gray-300">
-            {TEXTURE_CREDIT.license}
-          </a>
-          {' · Pluto, Charon: '}
-          <a href={PLUTO_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
-            {PLUTO_TEXTURE_CREDIT.name}
-          </a>
-          {' · Monde: '}
-          <a href={USGS_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
-            {USGS_TEXTURE_CREDIT.name}
-          </a>
-          {' · Ceres, Vesta: '}
-          <a href={DAWN_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
-            NASA/Dawn
-          </a>
-          {' · Klänge: '}
-          <a href={SOUND_CREDIT.url} className="underline hover:text-gray-300">
-            {SOUND_CREDIT.name}
-          </a>
-          {' · Sterne: '}
-          <a href={HYG_CREDIT.url} className="underline hover:text-gray-300">
-            HYG
-          </a>
-          ,{' '}
-          <a href={HYG_CREDIT.licenseUrl} className="underline hover:text-gray-300">
-            {HYG_CREDIT.license}
-          </a>
-        </p>
       </main>
+
+      {/* Eigene Zeile unter der Szene, damit die Quellen nie unter der Zeitleiste liegen */}
+      <footer className="hidden shrink-0 px-3 pt-0.5 pb-1 text-right text-[10px] text-gray-500 lg:block">
+        Texturen:{' '}
+        <a href={TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+          {TEXTURE_CREDIT.name}
+        </a>
+        ,{' '}
+        <a href={TEXTURE_CREDIT.licenseUrl} className="underline hover:text-gray-300">
+          {TEXTURE_CREDIT.license}
+        </a>
+        {' · Pluto, Charon: '}
+        <a href={PLUTO_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+          {PLUTO_TEXTURE_CREDIT.name}
+        </a>
+        {' · Monde: '}
+        <a href={USGS_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+          {USGS_TEXTURE_CREDIT.name}
+        </a>
+        {' · Ceres, Vesta: '}
+        <a href={DAWN_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+          NASA/Dawn
+        </a>
+        {' · Klänge: '}
+        <a href={SOUND_CREDIT.url} className="underline hover:text-gray-300">
+          {SOUND_CREDIT.name}
+        </a>
+        {' · Sterne: '}
+        <a href={HYG_CREDIT.url} className="underline hover:text-gray-300">
+          HYG
+        </a>
+        ,{' '}
+        <a href={HYG_CREDIT.licenseUrl} className="underline hover:text-gray-300">
+          {HYG_CREDIT.license}
+        </a>
+        {' · Galaxien: '}
+        <a href={MCCONNACHIE_CREDIT.url} className="underline hover:text-gray-300">
+          {MCCONNACHIE_CREDIT.name}
+        </a>
+      </footer>
     </div>
   );
 }

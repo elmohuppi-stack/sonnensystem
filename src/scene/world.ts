@@ -9,13 +9,15 @@
  * gezeichnet. JavaScript rechnet die Differenz in 64 Bit.
  */
 import { planets } from '../data/bodies';
-import { MILKY_WAY_ID } from '../data/milkyWay';
+import { localGalaxyInfos } from '../data/localGroupInfo';
+import { LY_PER_KPC, MILKY_WAY_ID } from '../data/milkyWay';
 import { moons } from '../data/moons';
 import { probes } from '../data/outer';
 import { smallBodies } from '../data/smallBodies';
 import { namedStars } from '../data/stars';
 import { eclipticToScene, helioEcliptic, moonOffsetEcliptic, type Vec3 } from '../sim/ephemeris';
 import { GALACTIC_CENTER_LY } from '../sim/galaxy';
+import { localGalaxyById, localGroupCenter } from '../sim/localGroup';
 import { probeState } from '../sim/probe';
 import {
   AU_PER_LY,
@@ -32,6 +34,24 @@ import {
   sceneUnitsPerLy,
   sunRadius,
 } from './layout';
+
+/** Mitte der Lokalen Gruppe: Ziel ihrer Übersicht, keine Auswahl. */
+export const LOCAL_GROUP_CENTER_ID = 'local-group';
+
+/** Orte jenseits der Milchstraße in Lichtjahren, Ekliptik: Galaxien und die Mitte der Gruppe. */
+const FAR_LY = new Map<string, Vec3>([
+  ...localGalaxyInfos.map((g) => {
+    const p = localGalaxyById.get(g.id)?.pos ?? { x: 0, y: 0, z: 0 };
+    return [g.id, { x: p.x * LY_PER_KPC, y: p.y * LY_PER_KPC, z: p.z * LY_PER_KPC }] as const;
+  }),
+  [
+    LOCAL_GROUP_CENTER_ID,
+    (() => {
+      const c = localGroupCenter();
+      return { x: c.x * LY_PER_KPC, y: c.y * LY_PER_KPC, z: c.z * LY_PER_KPC };
+    })(),
+  ],
+]);
 
 /** So nah kommt die Kamera an einen Stern heran, in Lichtjahren. */
 const STAR_MIN_EXTENT_LY = 0.0005;
@@ -105,6 +125,18 @@ export const world = {
         extent: 0,
       },
     ],
+    ...[...FAR_LY].map(
+      ([id, ly]) =>
+        [
+          id,
+          {
+            au: { x: ly.x * AU_PER_LY, y: ly.y * AU_PER_LY, z: ly.z * AU_PER_LY },
+            pos: zero(),
+            radius: 0,
+            extent: 0,
+          },
+        ] as const,
+    ),
   ]),
   /**
    * Kamera in diesem Frame: Abstand zum Blickpunkt und Blickwinkel für die
@@ -172,6 +204,15 @@ export function updateWorld(ut: number, mode: ScaleMode, nowMs: number) {
     center.pos.y *= perLy;
     center.pos.z *= perLy;
     center.extent = STAR_MIN_EXTENT_LY * perLy;
+  }
+  for (const [id, ly] of FAR_LY) {
+    const frame = world.bodies.get(id);
+    if (!frame) continue;
+    eclipticToScene(ly, frame.pos);
+    frame.pos.x *= perLy;
+    frame.pos.y *= perLy;
+    frame.pos.z *= perLy;
+    frame.extent = STAR_MIN_EXTENT_LY * perLy;
   }
 }
 

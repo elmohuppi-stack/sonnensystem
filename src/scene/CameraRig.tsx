@@ -6,7 +6,8 @@ import { MILKY_WAY_ID } from '../data/milkyWay';
 import { featureById } from '../data/outer';
 import { eclipticToScene, type Vec3 } from '../sim/ephemeris';
 import { GALACTIC_NORTH, GALAXY_VIEW } from '../sim/galaxy';
-import { simTime, useSim } from '../store';
+import { LOCAL_GROUP_VIEW } from '../sim/localGroup';
+import { type Stage, simTime, useSim } from '../store';
 import {
   easeInOutCubic,
   FLIGHT_SECONDS,
@@ -17,13 +18,19 @@ import {
 import { ionTailScene } from './cometView';
 import { bodyExtent, findBody, systemRadius } from './layout';
 import { featureExtent, stageRadius } from './outerLayout';
-import { world } from './world';
+import { LOCAL_GROUP_CENTER_ID, world } from './world';
 
 /** Unterhalb dieser Breite liegt das Infofeld unten (Tailwind `md`). */
 const PANEL_AT_BOTTOM_BELOW_PX = 768;
 const SUN: Vec3 = { x: 0, y: 0, z: 0 };
 /** Blickrichtung auf die Milchstraße in Szenenachsen, vom Zentrum zur Kamera. */
 const GALAXY_VIEW_SCENE = eclipticToScene(GALAXY_VIEW);
+const LOCAL_GROUP_VIEW_SCENE = eclipticToScene(LOCAL_GROUP_VIEW);
+/** Mitte der Übersicht, wenn es nicht die Sonne ist. */
+const STAGE_CENTER: Partial<Record<Stage, string>> = {
+  galaxis: MILKY_WAY_ID,
+  gruppe: LOCAL_GROUP_CENTER_ID,
+};
 /**
  * „Oben“ der Kamera: sonst der Nordpol der Ekliptik, bei der Milchstraße ihr eigener.
  * Dann liegt die Scheibe gerade im Bild, und Ziehen dreht um ihre Achse.
@@ -84,7 +91,7 @@ export function CameraRig() {
     world.origin.y += target.y;
     world.origin.z += target.z;
     void c.moveTo(0, 0, 0, false);
-    const up = stage === 'galaxis' ? GALACTIC_UP : ECLIPTIC_UP;
+    const up = stage === 'galaxis' || stage === 'gruppe' ? GALACTIC_UP : ECLIPTIC_UP;
     // Zurück von der Milchstraße: wieder aus der gewohnten Richtung, sonst läge das
     // Sonnensystem schief im Bild
     let view: Vec3 | undefined;
@@ -118,8 +125,12 @@ export function CameraRig() {
     } else if (feature) {
       const distance = focusDistance(featureExtent(feature, world.level), camera.fov, aspect);
       const pos = world.bodies.get(feature.id)?.pos;
-      if (feature.kind === 'galaxy') {
+      if (feature.id === MILKY_WAY_ID) {
         lookFrom(c, GALAXY_VIEW_SCENE, distance);
+      } else if (feature.kind === 'galaxy' && pos) {
+        // Eine andere Galaxie so, wie wir sie von hier aus sehen
+        const r = Math.hypot(pos.x, pos.y, pos.z) || 1;
+        lookFrom(c, { x: -pos.x / r, y: -pos.y / r, z: -pos.z / r }, distance);
       } else if (feature.kind === 'probe' && pos) {
         // Quer zur Linie von der Sonne: So sieht man, ob die Sonde schon draußen ist
         const { x, y, z } = probeView(pos);
@@ -133,6 +144,7 @@ export function CameraRig() {
       const distance = overviewDistance(stageRadius(stage, world.level), camera.fov, aspect);
       // Die Milchstraße liegt schräg zur Ekliptik: von oben auf ihre Scheibe sehen
       if (stage === 'galaxis') lookFrom(c, GALAXY_VIEW_SCENE, distance);
+      else if (stage === 'gruppe') lookFrom(c, LOCAL_GROUP_VIEW_SCENE, distance);
       else approach(distance);
       void c.setFocalOffset(0, 0, 0, true);
     }
@@ -165,7 +177,7 @@ export function CameraRig() {
     // Herauszoomen bis zur ganzen Milchstraße
     c.maxDistance = Math.max(
       overviewDistance(systemRadius(level), camera.fov, aspect) * 4,
-      overviewDistance(stageRadius('galaxis', level), camera.fov, aspect) * 1.5,
+      overviewDistance(stageRadius('gruppe', level), camera.fov, aspect) * 1.5,
     );
     world.view.distance = c.distance;
     world.view.fovDeg = camera.fov;
@@ -194,9 +206,10 @@ export function CameraRig() {
     }
 
     const progress = easeInOutCubic((performance.now() - flight.startedAt) / 1000 / FLIGHT_SECONDS);
-    // Die Übersicht der Milchstraße blickt auf ihr Zentrum, alle anderen auf die Sonne
-    const goal =
-      frame?.pos ?? (stage === 'galaxis' ? world.bodies.get(MILKY_WAY_ID)?.pos : undefined) ?? SUN;
+    // Die Übersichten von Milchstraße und Lokaler Gruppe blicken auf deren Mitte, alle
+    // anderen auf die Sonne
+    const center = STAGE_CENTER[stage];
+    const goal = frame?.pos ?? (center ? world.bodies.get(center)?.pos : undefined) ?? SUN;
     world.origin.x = flight.from.x + (goal.x - flight.from.x) * progress;
     world.origin.y = flight.from.y + (goal.y - flight.from.y) * progress;
     world.origin.z = flight.from.z + (goal.z - flight.from.z) * progress;

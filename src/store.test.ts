@@ -12,6 +12,10 @@ describe('Stufen des Zooms', () => {
     expect(useSim.getState().stage).toBe('galaxis');
     select('sirius');
     expect(useSim.getState().stage).toBe('sterne');
+    select('andromeda');
+    expect(useSim.getState().stage).toBe('gruppe');
+    select('lmc');
+    expect(useSim.getState().stage).toBe('gruppe');
     select('earth');
     expect(useSim.getState().stage).toBe('planeten');
   });

@@ -65,7 +65,7 @@ export function EventsPanel() {
   return (
     <aside
       aria-labelledby={titleId}
-      className="animate-fade-in absolute inset-x-2 bottom-[calc(var(--controls-h,7rem)+1.25rem)] z-20 flex max-h-[45%] flex-col rounded-2xl border border-white/10 bg-black/75 backdrop-blur-xl sm:inset-x-4 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100%-8rem)] md:w-80"
+      className="animate-fade-in absolute inset-x-2 bottom-[calc(var(--controls-h,7rem)+1.25rem)] z-20 flex max-h-[45%] flex-col rounded-2xl border border-white/10 bg-black/75 backdrop-blur-xl sm:inset-x-4 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100%-var(--controls-h,7rem)-3rem)] md:w-80"
     >
       <div className="flex items-start justify-between gap-2 p-3 pb-2 sm:p-5 sm:pb-3">
         <div>

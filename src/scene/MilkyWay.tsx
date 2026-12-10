@@ -1,20 +1,13 @@
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import {
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
-  type Group,
-  Matrix4,
-  ShaderMaterial,
-  Vector3,
-} from 'three';
+import { useMemo, useRef } from 'react';
+import { type Group, Vector3 } from 'three';
 import { ARMS, LY_PER_KPC, MILKY_WAY_ID, R0_KPC } from '../data/milkyWay';
 import { SUN_COLOR } from '../data/sunInfo';
 import { eclipticToScene, type Vec3 } from '../sim/ephemeris';
 import { armLabelPoint, galacticToEcliptic, generateGalaxy } from '../sim/galaxy';
 import { useSim } from '../store';
+import { placeKpcGroup, updateGlowUniforms, useGlowPoints } from './glowPoints';
 import { overlaps, projectToScreen, type Rect, setVisible } from './labelLayout';
 import { sceneUnitsPerLy } from './layout';
 import { smoothstep } from './smoothstep';
@@ -25,6 +18,8 @@ const FADE_IN_LY: readonly [number, number] = [1500, 8000];
 /** Punkte im Modell; auf schwächeren Geräten die Hälfte. */
 const POINTS_HIGH = 140_000;
 const POINTS_LOW = 70_000;
+/** Weiter draußen (Lichtjahre) weichen die Namen der Arme denen der Lokalen Gruppe. */
+const LABELS_MAX_LY = 300_000;
 
 /** Wo der Name eines Arms steht: Winkel β am Zentrum, im vermessenen Bereich. */
 const ARM_LABEL_BETA: Record<string, number> = {
@@ -62,66 +57,11 @@ const CENTER_LABEL: LabelSpec = {
 };
 
 /** Galaktische Achsen in Szenenachsen: Spalten der Drehung. */
-const AXES: readonly Vec3[] = [
+const AXES = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },
-].map((v) => eclipticToScene(galacticToEcliptic(v)));
-
-const vertexShader = /* glsl */ `
-  #include <common>
-  #include <logdepthbuf_pars_vertex>
-  // Pixel pro kpc in der Entfernung 1 und kleinste Punktgröße in Pixeln
-  uniform float uPointScale;
-  uniform float uMinPx;
-  attribute vec3 aColor;
-  attribute float aSize;
-  varying vec3 vColor;
-
-  void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mv;
-    float px = aSize * uPointScale / max(-mv.z, 1e-6);
-    gl_PointSize = max(px, uMinPx);
-    // Ein Fleck, der kleiner wäre als die kleinste Größe, wird dunkler statt kleiner:
-    // gleiche Lichtmenge. Einzelne Sterne (unter 0,05 kpc) bleiben hell.
-    float dim = min(px * px / (uMinPx * uMinPx), 1.0);
-    vColor = aColor * mix(dim, 1.0, step(aSize, 0.05));
-    #include <logdepthbuf_vertex>
-  }
-`;
-
-const fragmentShader = /* glsl */ `
-  #include <common>
-  #include <logdepthbuf_pars_fragment>
-  uniform float uOpacity;
-  varying vec3 vColor;
-
-  void main() {
-    // Weicher Fleck: Viele übereinander ergeben das Leuchten der Scheibe
-    float r = length(gl_PointCoord - 0.5) * 2.0;
-    if (r > 1.0) discard;
-    float a = exp(-r * r * 3.5);
-    gl_FragColor = vec4(vColor * a * uOpacity, 1.0);
-    #include <logdepthbuf_fragment>
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
-
-function useGalaxyGeometry(count: number) {
-  const geometry = useMemo(() => {
-    const { positions, colors, sizes } = generateGalaxy(count);
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(positions, 3));
-    g.setAttribute('aColor', new BufferAttribute(colors, 3));
-    g.setAttribute('aSize', new BufferAttribute(sizes, 1));
-    g.computeBoundingSphere();
-    return g;
-  }, [count]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return geometry;
-}
+].map((v) => eclipticToScene(galacticToEcliptic(v))) as [Vec3, Vec3, Vec3];
 
 /**
  * Die Milchstraße als Modell nach Messungen: Spiralarme nach Reid u. a. 2019, Balken,
@@ -132,35 +72,17 @@ export function MilkyWay() {
   const root = useRef<Group>(null);
   const labels = useRef(new Map<string, HTMLDivElement>());
   const quality = useSim((s) => s.quality);
-  const geometry = useGalaxyGeometry(quality === 'high' ? POINTS_HIGH : POINTS_LOW);
+  const count = quality === 'high' ? POINTS_HIGH : POINTS_LOW;
+  const { geometry, material, uniforms } = useGlowPoints(() => generateGalaxy(count), count);
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
-  const scratch = useMemo(() => ({ v: new Vector3(), m: new Matrix4(), placed: [] as Rect[] }), []);
-  const uniforms = useMemo(
-    () => ({ uPointScale: { value: 1 }, uMinPx: { value: 1.5 }, uOpacity: { value: 0 } }),
-    [],
-  );
-  const material = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader,
-        fragmentShader,
-        uniforms,
-        transparent: true,
-        depthWrite: false,
-        blending: AdditiveBlending,
-      }),
-    [uniforms],
-  );
-  useEffect(() => () => material.dispose(), [material]);
-
+  const scratch = useMemo(() => ({ v: new Vector3(), placed: [] as Rect[] }), []);
   // Nach NearStars (−0,4), das den Abstand der Kamera zur Sonne rechnet
   useFrame(({ camera }) => {
     const group = root.current;
     if (!group) return;
     const opacity = smoothstep(world.view.sunDistanceLy, FADE_IN_LY[0], FADE_IN_LY[1]);
     group.visible = opacity > 0.001;
-    uniforms.uOpacity.value = opacity;
     if (!group.visible) {
       for (const el of labels.current.values()) setVisible(el, false);
       return;
@@ -168,35 +90,11 @@ export function MilkyWay() {
 
     // Galaktisch in kpc → Szene: drehen, auf Lichtjahre und Szeneneinheiten strecken
     const k = LY_PER_KPC * sceneUnitsPerLy(world.level);
-    const [x, y, z] = AXES as [Vec3, Vec3, Vec3];
-    group.matrix.set(
-      x.x * k,
-      y.x * k,
-      z.x * k,
-      -world.origin.x,
-      x.y * k,
-      y.y * k,
-      z.y * k,
-      -world.origin.y,
-      x.z * k,
-      y.z * k,
-      z.z * k,
-      -world.origin.z,
-      0,
-      0,
-      0,
-      1,
-    );
-    group.matrixWorldNeedsUpdate = true;
-    group.updateMatrixWorld();
-    // Größe in kpc → Pixel: Brennweite in Pixeln mal Szeneneinheiten pro kpc
-    const fov = (camera as { fov?: number }).fov ?? 45;
-    const focalPx = (size.height * dpr) / 2 / Math.tan((fov * Math.PI) / 360);
-    uniforms.uPointScale.value = focalPx * k;
-    uniforms.uMinPx.value = 1.5 * dpr;
+    placeKpcGroup(group, AXES, k);
+    updateGlowUniforms(uniforms, camera, size.height, dpr, k, opacity);
 
     // Namen entflechten, wichtigere zuerst; erst bei kräftiger Milchstraße
-    const show = opacity > 0.6;
+    const show = opacity > 0.6 && world.view.sunDistanceLy < LABELS_MAX_LY;
     const { v, placed } = scratch;
     placed.length = 0;
     for (const spec of [SUN_LABEL, CENTER_LABEL, ...ARM_LABELS]) {

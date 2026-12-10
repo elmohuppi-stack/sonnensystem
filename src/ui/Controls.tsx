@@ -85,7 +85,7 @@ export function Controls() {
   return (
     <fieldset
       ref={panel}
-      className="absolute bottom-3 left-1/2 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-2 rounded-3xl border border-white/10 bg-black/60 px-3 py-2.5 backdrop-blur-md md:bottom-4 md:px-5 md:py-3"
+      className="absolute bottom-3 left-1/2 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col md:left-[calc(50%+8.5rem)] md:max-w-[calc(100%-19rem)] xl:left-1/2 xl:max-w-[calc(100%-1rem)] items-center gap-2 rounded-3xl border border-white/10 bg-black/60 px-3 py-2.5 backdrop-blur-md md:bottom-4 md:px-5 md:py-3"
     >
       <legend className="sr-only">Zeit</legend>
 

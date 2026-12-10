@@ -11,8 +11,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > Saturnring (Phase 4a), ein Lichtstrahl in echter Lichtgeschwindigkeit und
 > eine Liste kommender Himmelsereignisse (Phase 4b), eine geführte Tour von der
 > Sonne bis Pluto und echte Klänge von Raumsonden (Phase 4c), die
-> Nachbarsterne bis 50 Lichtjahre (Phase 5a) und ein Modell der Milchstraße
-> nach Messungen (Phase 5b). Wie es weitergeht, steht in
+> Nachbarsterne bis 50 Lichtjahre (Phase 5a), ein Modell der Milchstraße
+> nach Messungen (Phase 5b) und die Lokale Gruppe mit Andromeda und 94
+> weiteren Galaxien (Phase 5c). Wie es weitergeht, steht in
 > [PLAN.md](PLAN.md).
 
 ## Funktionen
@@ -68,6 +69,10 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   sie niemand gesehen. Die Spiralarme folgen den Entfernungen von rund 200
   Sternentstehungsgebieten, die Sonne liegt im Orion-Arm, 26.700 Lichtjahre
   vom Zentrum. Wo nicht gemessen ist, sind die Arme blasser.
+- **Lokale Gruppe:** 95 Galaxien bis 4,9 Millionen Lichtjahre an ihrem
+  gemessenen Ort, darunter Andromeda, die Dreiecksgalaxie, die Magellanschen
+  Wolken und viele Zwerggalaxien. Elf bekannte haben ein Infofeld; ein Klick
+  zeigt sie so, wie wir sie von hier aus sehen.
 - **Tour:** zehn Stationen von der Sonne bis Pluto, je mit einer kurzen Tafel.
   Die Kamera fliegt hin und kreist langsam; die Tour läuft von selbst weiter
   oder auf Knopfdruck.
@@ -166,6 +171,8 @@ src/
   data/nearStars.ts   Sterne bis 50 Lichtjahre (erzeugt von scripts/fetch-hyg.py)
   data/stars.ts       Bekannte Nachbarsterne: Namen, Texte, Infofeld
   data/milkyWay.ts    Milchstraße: Spiralarme (Reid u. a. 2019), Balken, Infofeld
+  data/localGroup.ts  Galaxien der Lokalen Gruppe (erzeugt von scripts/fetch-local-group.py)
+  data/localGroupInfo.ts Bekannte Galaxien: Namen, Texte, Infofeld
   audio/sound.ts      Ton: Hintergrundklang (Web Audio) und Aufnahmen
   data/voyagerPath.ts Bahnen der Voyagers (erzeugt von scripts/fetch-voyager.py)
   sim/                Rechenkern ohne React und Three.js
@@ -183,6 +190,7 @@ src/
     rotation.ts         Eigendrehung für die Anzeige
     starColor.ts        Sternfarbe aus dem Farbindex B-V
     galaxy.ts           Spiralarme, galaktische Koordinaten, Punktwolke der Milchstraße
+    localGroup.ts       Form und Punktwolke der Galaxien der Lokalen Gruppe
     events.ts           Finsternisse, Transits, Konjunktionen, Planetenparaden
     light.ts            Lichtlaufzeit von der Sonne
     fixtures/           Referenzwerte von JPL Horizons für die Tests
@@ -207,8 +215,10 @@ src/
     SightLines.tsx      Sichtlinien von der Erde zu einem Ereignis
     NearStars.tsx       Nachbarsterne, ihre Namen und die Abstandsringe
     MilkyWay.tsx        Milchstraße als Punktwolke mit Namen der Arme
+    LocalGroup.tsx      Galaxien der Lokalen Gruppe mit ihren Namen
+    glowPoints.ts       Shader für Lichtflecken und Sterne, für beide Galaxienansichten
     labelLayout.ts      Namen entflechten und auf den Bildschirm projizieren
-    outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke, Sonden, Sterne, Milchstraße
+    outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke, Sonden, Sterne, Galaxien
     …                   Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
     bodySearch.ts       Trefferlogik der Suche
@@ -216,7 +226,7 @@ src/
     eventText.ts        Titel und Beschreibung der Ereignisse
     LightRow.tsx        Lichtlaufzeit im Infofeld, startet den Lichtstrahl
     TourPanel.tsx       Tafel der Tour mit Weiter, Zurück und Restzeit
-    StageSwitch.tsx     Sprung zu Planeten, Oortscher Wolke, Nachbarsternen, Milchstraße
+    StageSwitch.tsx     Sprung zu Planeten, Oortscher Wolke, Nachbarsternen, Milchstraße, Lokaler Gruppe
     GalaxyNote.tsx      Hinweis „Modell nach Messungen, kein Foto“
     ScaleBar.tsx        Maßstabsleiste; die Länge rechnet scaleBarLength.ts
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
@@ -235,6 +245,7 @@ scripts/
   fit-halley.py               Halleys Bahn je Umlauf an Horizons anpassen
   fetch-voyager.py            Bahnen der Voyagers von Horizons holen und ausdünnen
   fetch-hyg.py                Sterne bis 50 Lichtjahre aus dem HYG-Katalog ziehen
+  fetch-local-group.py        Galaxien der Lokalen Gruppe aus dem Katalog von McConnachie
 ```
 
 Vier Regeln halten den Code übersichtlich:
@@ -331,6 +342,10 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   [Reid u. a. 2019](https://arxiv.org/abs/1910.03357) (ApJ 885, 131),
   Abstand zum Zentrum nach GRAVITY Collaboration 2019, Balken nach Wegg,
   Gerhard & Portail 2015.
+- Lokale Gruppe: Katalog von A. W. McConnachie,
+  [„The Observed Properties of Dwarf Galaxies in and around the Local Group“](https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/community/nearby/)
+  (AJ 144, 4, 2012; Stand Januar 2021). Die Formen von Andromeda, Dreiecksgalaxie
+  und Magellanschen Wolken sind ein eigenes Modell.
 - Klänge: Aufnahmen der Plasmawellen-Instrumente von Cassini, Voyager 1 und
   Injun 3, bereitgestellt von NASA und der
   [University of Iowa](https://space-audio.org/) unter
