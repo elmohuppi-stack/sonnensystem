@@ -1,7 +1,7 @@
 import { CameraControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { type PerspectiveCamera, Vector3 } from 'three';
+import { type PerspectiveCamera, Spherical, Vector3 } from 'three';
 import { featureById } from '../data/outer';
 import type { Vec3 } from '../sim/ephemeris';
 import { simTime, useSim } from '../store';
@@ -42,6 +42,7 @@ export function CameraRig() {
     [],
   );
   const target = useMemo(() => new Vector3(), []);
+  const scratch = useMemo(() => ({ spherical: new Spherical(), offset: new Vector3() }), []);
 
   const aspect = width / height;
   const panelAtBottom = width < PANEL_AT_BOTTOM_BELOW_PX;
@@ -114,17 +115,23 @@ export function CameraRig() {
     );
 
     // Maßstabswechsel: Abstand im selben Verhältnis mitnehmen, wie der Körper oder das
-    // System wächst oder schrumpft. So bleibt der eigene Zoom erhalten.
+    // System wächst oder schrumpft. So bleibt der eigene Zoom erhalten. Aktueller Abstand
+    // und Ziel werden getrennt skaliert: Ein Anflug, der gerade läuft (etwa weil mit dem
+    // Maßstab zugleich ein Körper gewählt wurde), läuft so weiter und bricht nicht ab.
     if (level !== flight.level) {
       const ratio = selected
         ? bodyExtent(selected, level) / bodyExtent(selected, flight.level)
         : feature
           ? featureExtent(feature, level) / featureExtent(feature, flight.level)
           : systemRadius(level) / systemRadius(flight.level);
-      const distance = c.distance * ratio;
-      void c.dollyTo(distance, false);
+      const end = c.getSpherical(scratch.spherical, true).radius * ratio;
+      const now = c.distance * ratio;
+      c.getFocalOffset(scratch.offset, false).multiplyScalar(ratio);
+      void c.dollyTo(now, false);
+      void c.setFocalOffset(scratch.offset.x, scratch.offset.y, scratch.offset.z, false);
+      if (Math.abs(end - now) > now * 1e-6) void c.dollyTo(end, true);
       if (selected || feature) {
-        void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, false);
+        void c.setFocalOffset(0, focalOffsetY(end, panelAtBottom), 0, true);
       }
       flight.level = level;
     }

@@ -247,8 +247,8 @@ vorhanden.
 - **Kein 2D-Ersatz:** `src/scene2d/` ist entfernt. Ohne WebGL erscheint ein
   Hinweis statt der Szene.
 - **Datenmenge über Budget:** JS 1,36 MB (379 KB gzip) und Texturen 4,2 MB. Das
-  Ziel aus Phase 6 (unter 3 MB beim ersten Laden) ist damit verfehlt. Neu
-  komprimieren bringt bei diesen JPEGs nichts. Vorschlag für Phase 6: 1K-Texturen
+  Ziel aus Phase 7 (unter 3 MB beim ersten Laden) ist damit verfehlt. Neu
+  komprimieren bringt bei diesen JPEGs nichts. Vorschlag für Phase 7: 1K-Texturen
   für die Übersicht und 2K erst nach dem Anflug, Three.js als eigener Chunk.
 - Hinweis in der Konsole „THREE.Clock … deprecated“ kommt aus React Three Fiber,
   nicht aus unserem Code.
@@ -614,15 +614,61 @@ Aufgeteilt wie Phase 3, jede Teilphase wird für sich fertig und deployt.
   Äquators. 2017 (+26,7°) und 2003 (−26,4°) liegt er breit auf einer
   Halbkugel.
 - **Offen:** Die Sonne lässt sich weder auswählen noch suchen; für die Tour
-  in 4c braucht es das. Wer während eines Maßstabswechsels einen Körper
-  wählt, bleibt weiter in der Übersicht stehen (bekannt seit 3d).
+  in 4c braucht es das. (Dass die Kamera bei einer Auswahl während eines
+  Maßstabswechsels in der Übersicht stehen blieb, ist in 4b behoben.)
 
-#### Phase 4b – Zeit und Ereignisse
+#### Phase 4b – Zeit und Ereignisse ✅ umgesetzt am 10.12.2026
 
-- [ ] Lichtlaufzeit: Ein Lichtstrahl läuft mit echter Geschwindigkeit von der
+- [x] Lichtlaufzeit: Ein Lichtstrahl läuft mit echter Geschwindigkeit von der
       Sonne zu einem gewählten Planeten
-- [ ] Ereignisse (`events.ts`): kommende Finsternisse, Konjunktionen und
+- [x] Ereignisse (`events.ts`): kommende Finsternisse, Konjunktionen und
       Planetenparaden als Liste, ein Klick springt zum Datum
+
+**Ergebnis und Abweichungen**
+
+- **Lichtstrahl** (`src/scene/LightBeam.tsx`, `src/ui/LightRow.tsx`): Im
+  Infofeld jedes Planeten, Zwergplaneten, Kometen und jeder gestarteten Sonde
+  steht die Lichtlaufzeit zum angezeigten Datum, auf die Sekunde („8 Min. 10
+  Sek.“). „Losschicken“ startet einen Strahl, der in echter Zeit läuft, nicht
+  im Zeitraffer; bei Pause steht er. Wahlweise 10- oder 100-mal so schnell,
+  sonst dauert Neptun gut vier Stunden. Fortschrittsbalken, am Ziel pulsiert
+  die Spitze, dann blendet der Strahl aus. Monde haben keinen eigenen Knopf,
+  ihr Licht braucht so lange wie das ihres Planeten.
+- **Ereignisse** (`src/sim/events.ts`, Liste in `src/ui/EventsPanel.tsx`):
+  Knopf „Ereignisse“ in der Zeitleiste, die Liste nimmt den Platz des
+  Infofelds ein. Sie zeigt fünf Jahre ab dem angezeigten Datum, „Weitere 5
+  Jahre“ hängt an; Filter Alle, Finsternisse, Planeten.
+  - Sonnenfinsternisse mit Ort der größten Finsternis, Mondfinsternisse ohne
+    Halbschattenfinsternisse (kaum zu sehen), Merkur- und Venustransits: aus
+    astronomy-engine.
+  - Konjunktionen: zwei der fünf hellen Planeten näher als 1°, beide
+    mindestens 12° von der Sonne, mit Abend- oder Morgenhimmel. Tag für Tag
+    abgetastet, das Minimum per goldenem Schnitt verfeinert.
+  - Planetenparaden: alle fünf hellen Planeten mindestens 15° von der Sonne
+    und auf derselben Seite, also zugleich am Abend- oder Morgenhimmel,
+    mindestens drei Tage lang; dazu der Tag, an dem sie am engsten stehen.
+    Das trifft die Paraden vom Juni 2022 und Dezember 2022 und die enge
+    Gruppe vom 8. September 2040 (9°).
+  - Gerechnet wird heliozentrisch minus Erde, ohne Lichtlaufzeit und
+    Aberration (2,5 µs statt 60 µs pro Position); fünf Jahre brauchen unter
+    einer halben Sekunde, ein Worker ist nicht nötig.
+  - Tests gegen bekannte Ereignisse: totale Sonnenfinsternis 02.08.2027 bei
+    25,5° N, 33,2° O; totale Mondfinsternis 31.12.2028; Merkurtransit
+    13.11.2032; Jupiter und Saturn 21.12.2020 (0,1°); Venus und Jupiter
+    02.03.2023; die Paraden oben.
+- **Klick auf ein Ereignis:** springt zum Höhepunkt, hält an, wählt die Erde
+  und zeigt Sichtlinien von der Erde zu den beteiligten Körpern, alle gleich
+  lang (`src/scene/SightLines.tsx`). Fallen Linien zusammen, stehen die
+  Körper am selben Fleck des Himmels; bei einer Mondfinsternis zeigen Sonne
+  und Mond in entgegengesetzte Richtungen. Bei Konjunktionen und Paraden
+  schaltet die Ansicht von „Schön“ auf „Echte Abstände“, weil der gestauchte
+  Maßstab die Winkel von der Erde aus verfälscht. Mit der Liste verschwinden
+  die Linien.
+- **Kamera:** Ein Maßstabswechsel brach einen laufenden Anflug ab, die
+  Kamera blieb in der Übersicht (bekannt seit 3d). `CameraRig` skaliert jetzt
+  aktuellen Abstand und Ziel getrennt.
+- **Nebenbei:** Der weiche runde Leuchtpunkt der Kometenkoma liegt jetzt in
+  `src/scene/glowTexture.ts` und dient auch der Spitze des Lichtstrahls.
 
 #### Phase 4c – Tour und Ton
 
@@ -630,7 +676,33 @@ Aufgeteilt wie Phase 3, jede Teilphase wird für sich fertig und deployt.
       Kamera
 - [ ] Ton: Ambient-Klang, NASA-„Planetenklänge“ beim Auswählen, stummschaltbar
 
-### Phase 5 – Spielen und Lernen
+### Phase 5 – Über das Sonnensystem hinaus (Wunsch vom 10.12.2026)
+
+Der Zoom geht über die Oortsche Wolke hinaus bis zur Lokalen Gruppe. Von der
+Erdoberfläche bis dorthin sind es etwa 16 Zehnerpotenzen, heute deckt die App
+etwa 10 ab. Floating Origin und logarithmischer Tiefenpuffer reichen dafür.
+Weiter als bis zur Lokalen Gruppe geht es bewusst nicht: Die Zeitsimulation
+bewegt dort nichts mehr sichtbar, und das Sonnensystem ist nur noch eine
+Markierung.
+
+- [ ] **Nachbarsterne** bis etwa 20 bis 50 Lichtjahre, mit gemessenen
+      3D-Positionen aus dem HYG-Katalog (CC BY-SA 4.0; die daraus gezogene
+      Sternliste steht dann unter derselben Lizenz), Farbe nach Spektraltyp,
+      Namen wie Proxima Centauri, Alpha Centauri, Barnards Stern und Sirius.
+      Der Sternhimmel (Panoramafoto von der Erde aus) blendet dabei aus und
+      macht echten Sternen im Raum Platz.
+- [ ] **Milchstraße** als deutlich gekennzeichnetes Modell, denn ein Bild von
+      außen gibt es nicht: Spiralarme, Zentrum, „Sie sind hier“ in 8.178 pc
+      (rund 26.700 Lichtjahre) Abstand zum Zentrum (GRAVITY 2019). Als Scheibe
+      eignet sich die ESA-Ansicht nach Gaia-Daten von 2025 (CC BY-SA 3.0 IGO)
+      oder ein eigenes Modell.
+- [ ] **Lokale Gruppe:** Andromeda, Dreiecksnebel, Magellansche Wolken und die
+      Zwerggalaxien mit Entfernungen aus dem McConnachie-Katalog.
+- [ ] **Bedienung:** Sprungknöpfe für die Stufen (das Mausrad bräuchte rund
+      90 Rasten), Maßstabsanzeige in Lichtjahren; die drei Maßstäbe gelten nur
+      im Sonnensystem, draußen ist alles maßstabsgetreu.
+
+### Phase 6 – Spielen und Lernen
 
 - [ ] **Wie alt wäre ich auf …?** und **Wie viel wiege ich auf …?**
 - [ ] **Vergleich:** zwei Körper nebeneinander in echter Größe
@@ -641,7 +713,7 @@ Aufgeteilt wie Phase 3, jede Teilphase wird für sich fertig und deployt.
 - [ ] **Missionsspiel:** Sonde zum Mars, Startfenster und Treibstoff, Hohmann-
       Transfer zum Sehen, Bahn mit `GravitySimulator` berechnet
 
-### Phase 6 – Teilen und Ausliefern
+### Phase 7 – Teilen und Ausliefern
 
 - [ ] Zustand in der URL (`?body=saturn&date=2030-01-01&scale=real`)
 - [ ] PWA: offline nutzbar, installierbar

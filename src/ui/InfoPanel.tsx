@@ -18,13 +18,13 @@ import {
   formatAu,
   formatDate,
   formatKm,
-  formatLightTime,
   formatMioKm,
   formatOrbitalPeriod,
   formatRotationPeriod,
   formatSpeed,
   formatTemperature,
 } from './format';
+import { LightRow } from './LightRow';
 
 interface InfoPanelProps {
   body: HelioBody | Moon | Feature;
@@ -162,6 +162,7 @@ function PlanetFacts({ planet }: { planet: HelioBody }) {
         )
       )}
       <InfoRow icon="🌙" label="Monde" value={String(planet.moons)} />
+      <LightRow id={planet.id} />
     </dl>
   );
 }
@@ -257,6 +258,7 @@ function CometFacts({ comet }: { comet: HelioBody }) {
           </button>
         </div>
       )}
+      <LightRow id={comet.id} />
     </dl>
   );
 }
@@ -322,8 +324,8 @@ function ProbeRows({ id }: { id: string }) {
   return (
     <>
       <InfoRow icon="☀️" label="Entfernung zur Sonne" value={formatAu(now.au)} />
-      <InfoRow icon="💡" label="Licht von der Sonne" value={formatLightTime(now.au)} />
       <InfoRow icon="💨" label="Geschwindigkeit" value={formatSpeed(now.kmPerSecond)} />
+      <LightRow id={id} />
     </>
   );
 }

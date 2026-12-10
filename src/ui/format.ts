@@ -1,6 +1,6 @@
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, REAL_TIME } from '../sim/clock';
 
-function number(value: number, maxFractionDigits: number, minFractionDigits = 0): string {
+export function number(value: number, maxFractionDigits: number, minFractionDigits = 0): string {
   return new Intl.NumberFormat('de-DE', {
     maximumFractionDigits: maxFractionDigits,
     minimumFractionDigits: minFractionDigits,
@@ -108,14 +108,12 @@ export function formatAu(au: number): string {
   return `${number(au, 1, 1)} AE`;
 }
 
-/** Sekunden, die das Licht für eine AE braucht. */
-const LIGHT_SECONDS_PER_AU = 499.004784;
-
-/** Lichtlaufzeit für einen Abstand in AE: 1 → „8 Min.“, 172.6 → „23 Std. 56 Min.“ */
-export function formatLightTime(au: number): string {
-  const minutes = Math.round((au * LIGHT_SECONDS_PER_AU) / 60);
-  if (minutes < 60) return `${minutes} Min.`;
-  return `${Math.floor(minutes / 60)} Std. ${minutes % 60} Min.`;
+/** Dauer in Sekunden: 42 → „42 Sek.“, 499 → „8 Min. 19 Sek.“, 15000 → „4 Std. 10 Min.“ */
+export function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  if (s < 60) return `${s} Sek.`;
+  if (s < 3600) return `${Math.floor(s / 60)} Min. ${s % 60} Sek.`;
+  return `${Math.floor(s / 3600)} Std. ${Math.floor((s % 3600) / 60)} Min.`;
 }
 
 /** 16.93 → „16,9 km/s“ */

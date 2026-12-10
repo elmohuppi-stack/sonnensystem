@@ -23,7 +23,9 @@ export function Controls() {
   const rate = useSim((s) => s.rate);
   const reverse = useSim((s) => s.reverse);
   const trueSpin = useSim((s) => s.trueSpin);
-  const { togglePlaying, setRate, toggleReverse, toggleTrueSpin } = useSim.getState();
+  const eventsOpen = useSim((s) => s.eventsOpen);
+  const { togglePlaying, setRate, toggleReverse, toggleTrueSpin, setEventsOpen } =
+    useSim.getState();
   const sliderId = useId();
   const dateId = useId();
   const panel = useRef<HTMLFieldSetElement>(null);
@@ -99,6 +101,17 @@ export function Controls() {
           className="rounded-md bg-white/10 px-2 py-1 text-xs transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-blue-400"
         >
           Jetzt
+        </button>
+        <button
+          type="button"
+          onClick={() => setEventsOpen(!eventsOpen)}
+          aria-pressed={eventsOpen}
+          title="Kommende Finsternisse, Konjunktionen und Planetenparaden"
+          className={`rounded-md px-2 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
+            eventsOpen ? 'bg-blue-500/40 text-blue-100' : 'bg-white/10 hover:bg-white/20'
+          }`}
+        >
+          Ereignisse
         </button>
       </div>
 

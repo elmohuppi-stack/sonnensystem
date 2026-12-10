@@ -3,7 +3,6 @@ import { DAYS_PER_MONTH, DAYS_PER_YEAR, MAX_RATE, REAL_TIME } from '../sim/clock
 import {
   formatAu,
   formatKm,
-  formatLightTime,
   formatMioKm,
   formatOrbitalPeriod,
   formatRate,
@@ -29,8 +28,6 @@ describe('Formatierung', () => {
   it('Abstand in AE, Lichtlaufzeit und Geschwindigkeit der Sonden', () => {
     expect(formatAu(172.64)).toBe('172,6 AE');
     expect(formatAu(120)).toBe('120,0 AE');
-    expect(formatLightTime(1)).toBe('8 Min.');
-    expect(formatLightTime(172.6)).toBe('23 Std. 55 Min.');
     expect(formatSpeed(16.93)).toBe('16,9 km/s');
   });
 

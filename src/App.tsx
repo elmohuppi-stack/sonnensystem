@@ -7,6 +7,7 @@ import { findBody, type ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
 import { useSim } from './store';
 import { Controls } from './ui/Controls';
+import { EventsPanel } from './ui/EventsPanel';
 import { InfoPanel } from './ui/InfoPanel';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PlanetList } from './ui/PlanetList';
@@ -39,12 +40,17 @@ const SCALE_NOTE: Record<ScaleMode, string> = {
 export default function App() {
   const selectedId = useSim((s) => s.selectedId);
   const scaleMode = useSim((s) => s.scaleMode);
+  const eventsOpen = useSim((s) => s.eventsOpen);
   const { select, setScaleMode } = useSim.getState();
   const selected = selectedId ? (findBody(selectedId) ?? featureById.get(selectedId)) : undefined;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useSim.getState().select(null);
+      if (event.key !== 'Escape') return;
+      // Erst die Ereignisliste schließen, dann die Auswahl
+      const s = useSim.getState();
+      if (s.eventsOpen) s.setEventsOpen(false);
+      else s.select(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -112,7 +118,12 @@ export default function App() {
           </div>
         </div>
 
-        {selected && <InfoPanel body={selected} onClose={() => select(null)} />}
+        {/* Die Ereignisliste nimmt den Platz des Infofelds ein, solange sie offen ist */}
+        {eventsOpen ? (
+          <EventsPanel />
+        ) : (
+          selected && <InfoPanel body={selected} onClose={() => select(null)} />
+        )}
 
         <Controls />
 

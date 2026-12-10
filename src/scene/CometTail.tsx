@@ -4,20 +4,19 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
-  CanvasTexture,
   Color,
   type Group,
   type PerspectiveCamera,
   ShaderMaterial,
   type Sprite,
   SpriteMaterial,
-  SRGBColorSpace,
   Vector3,
 } from 'three';
 import { emptyTail } from '../sim/comet';
 import type { Vec3 } from '../sim/ephemeris';
 import { simTime } from '../store';
 import { tailAt, tailOffsetScene } from './cometView';
+import { createGlowTexture } from './glowTexture';
 import { placeRelative, world } from './world';
 
 /** Teilchen je Schweif: Ionen, Staub. */
@@ -107,28 +106,6 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Weicher, radialer Verlauf für die Koma: hell in der Mitte, nach außen ausklingend. */
-function createComaTexture(): CanvasTexture {
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.08, 'rgba(255,255,255,0.75)');
-    g.addColorStop(0.3, 'rgba(255,255,255,0.22)');
-    g.addColorStop(0.65, 'rgba(255,255,255,0.05)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 /** Normalverteilte Zufallszahl (Box-Muller), für die Breite von Schweif und Koma. */
 function gaussian(): number {
   return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -190,7 +167,7 @@ export function CometTail({ id }: { id: string }) {
   const comaMaterial = useMemo(
     () =>
       new SpriteMaterial({
-        map: createComaTexture(),
+        map: createGlowTexture(),
         color: COMA_COLOR,
         transparent: true,
         depthWrite: false,

@@ -1,8 +1,15 @@
 import { create } from 'zustand';
 import type { ScaleMode } from './scene/layout';
 import { clampUt, DEFAULT_RATE, utFromMs } from './sim/clock';
+import type { SkyEvent } from './sim/events';
 
 export type Quality = 'high' | 'low';
+
+/** Ein Lichtstrahl von der Sonne zu einem Körper; `speed` 1 ist echte Lichtgeschwindigkeit. */
+export interface LightBeam {
+  targetId: string;
+  speed: number;
+}
 
 interface SimState {
   playing: boolean;
@@ -19,6 +26,11 @@ interface SimState {
   trueSpin: boolean;
   /** Zählt hoch, wenn die Kamera den gewählten Körper neu ins Bild nehmen soll. */
   focusRequest: number;
+  /** Liste der Himmelsereignisse offen? Sie nimmt dann den Platz des Infofelds ein. */
+  eventsOpen: boolean;
+  /** Gewähltes Ereignis; die Szene zeigt dazu Sichtlinien von der Erde. */
+  activeEvent: SkyEvent | null;
+  beam: LightBeam | null;
   togglePlaying: () => void;
   pause: () => void;
   setRate: (rate: number) => void;
@@ -30,6 +42,11 @@ interface SimState {
   toggleTrueSpin: () => void;
   /** Kamera neu ausrichten, etwa nach einem Sprung im Datum. */
   refocus: () => void;
+  setEventsOpen: (open: boolean) => void;
+  setActiveEvent: (event: SkyEvent | null) => void;
+  startBeam: (targetId: string) => void;
+  setBeamSpeed: (speed: number) => void;
+  stopBeam: () => void;
 }
 
 export const useSim = create<SimState>()((set) => ({
@@ -42,6 +59,9 @@ export const useSim = create<SimState>()((set) => ({
   quality: 'high',
   trueSpin: false,
   focusRequest: 0,
+  eventsOpen: false,
+  activeEvent: null,
+  beam: null,
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   pause: () => set({ playing: false }),
   setRate: (rate) => set({ rate }),
@@ -52,7 +72,32 @@ export const useSim = create<SimState>()((set) => ({
   setQuality: (quality) => set({ quality }),
   toggleTrueSpin: () => set((s) => ({ trueSpin: !s.trueSpin })),
   refocus: () => set((s) => ({ focusRequest: s.focusRequest + 1 })),
+  // Mit der Liste verschwinden auch die Sichtlinien
+  setEventsOpen: (eventsOpen) =>
+    set((s) => ({ eventsOpen, activeEvent: eventsOpen ? s.activeEvent : null })),
+  setActiveEvent: (activeEvent) => set({ activeEvent }),
+  startBeam: (targetId) => {
+    beamClock.elapsed = 0;
+    beamClock.distanceAu = 0;
+    beamClock.arrivedAtMs = null;
+    set({ beam: { targetId, speed: 1 } });
+  },
+  setBeamSpeed: (speed) => set((s) => ({ beam: s.beam && { ...s.beam, speed } })),
+  stopBeam: () => set({ beam: null }),
 }));
+
+/**
+ * Fortschritt des Lichtstrahls. Er ändert sich jedes Frame und liegt deshalb wie das
+ * Datum außerhalb des React-Zustands; LightBeam.tsx schreibt, das Infofeld liest.
+ */
+export const beamClock = {
+  /** Sekunden Lichtlaufzeit, die schon vergangen sind. */
+  elapsed: 0,
+  /** Aktueller Abstand des Ziels zur Sonne in AE. */
+  distanceAu: 0,
+  /** Zeitpunkt der Ankunft (performance.now()), danach blendet der Strahl aus. */
+  arrivedAtMs: null as number | null,
+};
 
 /** Zeitfaktor mit Vorzeichen, 0 bei Pause. */
 export function signedRate(s: Pick<SimState, 'playing' | 'rate' | 'reverse'>): number {

@@ -11,6 +11,7 @@ import { CameraRig } from './CameraRig';
 import { CometTail } from './CometTail';
 import { Effects } from './Effects';
 import { Heliosphere } from './Heliosphere';
+import { LightBeam } from './LightBeam';
 import { Moon } from './Moon';
 import { MoonOrbit } from './MoonOrbit';
 import { OortCloud } from './OortCloud';
@@ -18,6 +19,7 @@ import { Orbit } from './Orbit';
 import { Planet } from './Planet';
 import { PlanetNine } from './PlanetNine';
 import { Probe } from './Probe';
+import { SightLines } from './SightLines';
 import { SimClock } from './SimClock';
 import { Starfield } from './Starfield';
 import { Sun } from './Sun';
@@ -79,6 +81,8 @@ export function SolarCanvas() {
       <Heliosphere />
       <PlanetNine />
       <OortCloud />
+      <LightBeam />
+      <SightLines />
       <CameraRig />
       <Effects />
     </Canvas>

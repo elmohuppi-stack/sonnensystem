@@ -8,7 +8,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > Schalter für die echte Eigendrehung, die Heliosphäre mit Voyager 1 und 2, die
 > Oortsche Wolke und der hypothetische Planet Neun (Phase 3d), dazu eine Erde
 > mit Tag und Nacht, eine brodelnde Sonne mit Korona und Schatten am
-> Saturnring (Phase 4a). Wie es weitergeht, steht in [PLAN.md](PLAN.md).
+> Saturnring (Phase 4a), ein Lichtstrahl in echter Lichtgeschwindigkeit und
+> eine Liste kommender Himmelsereignisse (Phase 4b). Wie es weitergeht, steht
+> in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
@@ -46,6 +48,13 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 - **Planet Neun, hypothetisch:** kein Punkt, sondern ein Band aus Bahnen, die
   zu den Beobachtungen passen, mit der wahrscheinlichsten Bahn gestrichelt.
   Gefunden ist er nicht.
+- **Lichtlaufzeit:** Im Infofeld steht, wie lange das Licht der Sonne bis zum
+  Körper braucht. „Losschicken“ schickt einen Lichtstrahl los, der in echter
+  Zeit dorthin läuft, auf Wunsch 10- oder 100-mal so schnell.
+- **Ereignisse:** kommende Sonnen- und Mondfinsternisse, Merkur- und
+  Venustransits, enge Begegnungen der hellen Planeten und Planetenparaden,
+  jeweils fünf Jahre ab dem angezeigten Datum. Ein Klick springt hin, und
+  Linien zeigen, wohin man von der Erde aus blickt.
 - **Suche:** „/“ oder ein Tipp ins Suchfeld, dann zum Beispiel „Ganymed“.
   Deutsche und englische Namen, ohne Umlaute und mit einem Tippfehler; Enter
   fliegt hin.
@@ -146,6 +155,8 @@ src/
     planetNine.ts       Mögliche Bahnen von Planet Neun
     belt.ts             Liest die Gürteldaten und rechnet wie der Shader
     rotation.ts         Eigendrehung für die Anzeige
+    events.ts           Finsternisse, Transits, Konjunktionen, Planetenparaden
+    light.ts            Lichtlaufzeit von der Sonne
     fixtures/           Referenzwerte von JPL Horizons für die Tests
   scene/              3D-Szene (React Three Fiber)
     layout.ts           Maßstäbe: wo steht was, wie groß ist es
@@ -163,10 +174,16 @@ src/
     Earth.tsx           Erde: Tag und Nacht, Wolken, Lufthülle (Shader)
     Sun.tsx             Sonne: brodelnde Oberfläche und Korona (Shader)
     ringShadow.ts       Schatten zwischen Körper und Ring, als GLSL
+    glowTexture.ts      Weicher runder Leuchtpunkt für Koma und Lichtstrahl
+    LightBeam.tsx       Lichtstrahl von der Sonne zum gewählten Körper
+    SightLines.tsx      Sichtlinien von der Erde zu einem Ereignis
     outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke und Sonden
     …                   Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
     bodySearch.ts       Trefferlogik der Suche
+    EventsPanel.tsx     Liste der Ereignisse mit Filter, ein Klick springt hin
+    eventText.ts        Titel und Beschreibung der Ereignisse
+    LightRow.tsx        Lichtlaufzeit im Infofeld, startet den Lichtstrahl
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
 public/textures/      Texturen (2K, Monde, Ceres und Vesta 1K)
