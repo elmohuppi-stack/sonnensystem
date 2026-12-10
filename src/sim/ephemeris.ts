@@ -31,6 +31,7 @@ import {
   segmentedPosition,
   segmentIndex,
 } from './kepler';
+import { MOON_ELLIPSES } from './moonOrbits';
 
 export interface Vec3 {
   x: number;
@@ -300,7 +301,7 @@ function setEcliptic(v: Vec3, ut: number, out: Vec3): Vec3 {
 
 /** Hat dieser Mond eine Bahn? */
 export function hasMoonOrbit(id: string): boolean {
-  return id === 'moon' || JUPITER_MOONS.has(id) || id in FITTED;
+  return id === 'moon' || JUPITER_MOONS.has(id) || id in FITTED || id in MOON_ELLIPSES;
 }
 
 /** Position des Monds relativ zu seinem Planeten in AE, Ekliptik J2000. */
@@ -310,6 +311,8 @@ export function moonOffsetEcliptic(id: string, ut: number, out: Vec3 = { x: 0, y
     const info = jupiterMoons(ut);
     return setEcliptic(info[id as 'io' | 'europa' | 'ganymede' | 'callisto'], ut, out);
   }
+  const ellipse = MOON_ELLIPSES[id];
+  if (ellipse) return keplerPosition(ellipse, ut, out);
   const f = FITTED[id];
   if (!f) throw new Error(`Unbekannter Mond: ${id}`);
   const [px, py, pz] = f.p0;
@@ -373,7 +376,9 @@ export function moonOrientation(id: string, ut: number, out?: Orientation): Orie
   const r = moonOffsetEcliptic(id, ut, { x: 0, y: 0, z: 0 });
   // Bahnnormale aus zwei Positionen kurz nacheinander (ein Hundertstel Umlauf)
   const f = FITTED[id];
-  const step = (f?.periodDays ?? (id === 'moon' ? 27.3 : 1.77)) / 100;
+  const ellipse = MOON_ELLIPSES[id];
+  const period = f?.periodDays ?? (ellipse?.n ? 360 / ellipse.n : id === 'moon' ? 27.3 : 1.77);
+  const step = period / 100;
   const later = moonOffsetEcliptic(id, ut + step, { x: 0, y: 0, z: 0 });
   const north = normalize({
     x: r.y * later.z - r.z * later.y,

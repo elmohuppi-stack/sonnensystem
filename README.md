@@ -3,16 +3,19 @@
 Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
 > **Stand:** Echte Positionen zu jedem Datum zwischen 1600 und 2400, drei
-> Maßstäbe, Pluto, die neun großen Monde, Asteroiden- und Kuipergürtel mit
-> Ceres, Vesta, Eris, Haumea und Makemake, Komet Halley mit Schweif und eine
-> Suche (Phase 3c). Wie es weitergeht, steht in [PLAN.md](PLAN.md).
+> Maßstäbe, Pluto, 22 Monde, Asteroiden- und Kuipergürtel mit Ceres, Vesta,
+> Eris, Haumea und Makemake, Komet Halley mit Schweif, eine Suche und ein
+> Schalter für die echte Eigendrehung (Phase 3d, erster Teil). Wie es
+> weitergeht, steht in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
 - Sonne, acht Planeten und Pluto in 3D, mit Texturen. Die Milchstraße bildet
   den Hintergrund, die Sonne leuchtet.
-- **Monde:** der Erdmond, Phobos und Deimos, die vier Galileischen Monde, Titan
-  und Triton, jeder an seiner echten Position. Sie zeigen ihrem Planeten immer
+- **Monde:** der Erdmond, Phobos und Deimos, die vier Galileischen Monde, die
+  sieben großen Saturnmonde von Mimas bis Iapetus, die fünf großen Uranusmonde
+  von Miranda bis Oberon, Triton, Charon und Dysnomia (der Mond von Eris), jeder
+  an seiner echten Position. Sie zeigen ihrem Planeten immer
   dieselbe Seite, und sie erscheinen mit ihren Bahnen, sobald man sich einem
   Planeten nähert. In der Liste stehen sie unter dem gewählten Planeten.
 - **Gürtel:** rund 33.000 echte Asteroiden und transneptunische Objekte, jedes
@@ -61,7 +64,8 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
 Bei schnellem Zeitraffer dreht sich jeder Körper mit höchstens einer Umdrehung
 in vier Sekunden; sonst würde sich die Erde schon bei einem Tag pro Sekunde
-einmal pro Sekunde drehen und nur flimmern.
+einmal pro Sekunde drehen und nur flimmern. Der Schalter „Echte Drehung“ neben
+den Tempostufen hebt diese Grenze auf.
 
 ## Schnellstart
 
@@ -115,6 +119,8 @@ src/
     clock.ts            Datum (Tage seit J2000), Tempo, erlaubter Zeitraum
     ephemeris.ts        Positionen, Bahnen und Ausrichtung aus astronomy-engine,
                         dazu angepasste Bahnen für Titan, Triton, Phobos, Deimos
+    moonOrbits.ts       Ellipsen für Saturn- und Uranusmonde, Charon, Dysnomia
+                        (erzeugt von scripts/fit-moon-ellipses.py)
     kepler.ts           Positionen aus Bahnelementen (Zweikörperproblem), auch je Umlauf
     comet.ts            Länge und Richtung der Kometenschweife
     belt.ts             Liest die Gürteldaten und rechnet wie der Shader
@@ -139,6 +145,7 @@ scripts/
   to-games.sh                 Build in die Spielesammlung kopieren
   fetch-moon-vectors.py       Referenzwerte der Monde von JPL Horizons holen
   fit-moons.py                Kreisbahnen der Monde an JPL Horizons anpassen
+  fit-moon-ellipses.py        Ellipsen der Monde aus Phase 3d an Horizons anpassen
   fetch-small-bodies.py       Gürtelkörper aus der JPL Small-Body Database holen
   fetch-small-body-vectors.py Referenzwerte für Ceres und Co. von JPL Horizons holen
   fit-small-bodies.py         Bahnelemente von Ceres und Co. an Horizons anpassen
@@ -176,7 +183,11 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT). Geprüft
   wird gegen [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/). Titan, Triton,
   Phobos und Deimos fehlen in astronomy-engine; ihre Kreisbahnen sind an Horizons
-  angepasst.
+  angepasst. Für die Monde von Saturn (außer Titan) und Uranus, für Charon und
+  Dysnomia sind Ellipsen an Horizons von 2000 bis 2050 angepasst, bei Mimas und
+  Tethys mit ihrer gegenseitigen Resonanz als Schwingung im Bahnwinkel. Fehler:
+  meist unter 1°, bei Mimas 3,5°, bei Miranda 4,9°, weil ihre geneigte Bahn
+  wandert.
 - Bahnen und Radien der Monde: [JPL Solar System Dynamics](https://ssd.jpl.nasa.gov/sats/phys_par/).
 - Gürtel, Zwergplaneten und Asteroiden: Bahnen und Maße aus der
   [JPL Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_query.html).
@@ -202,6 +213,14 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   1024 × 512 Pixel verkleinert. Lücken an den Polen sind aufgefüllt; bei Triton,
   dessen Norden Voyager 2 nie gesehen hat, mit einem neutralen Ton. Titan, Phobos
   und Deimos sind einfarbig.
+- Enceladus, Tethys, Dione, Rhea und Iapetus: gemeinfreie Karten der Sonde
+  Cassini (NASA/JPL/SSI, über
+  [USGS Astrogeology](https://astrogeology.usgs.gov/search)), auf
+  1024 × 512 Pixel verkleinert und aufgehellt. Die Karten sind auf gleichmäßige
+  Helligkeit gerechnet; die zwei Farben von Iapetus sind darin nur schwach zu
+  sehen. Charon: Karte der Sonde New Horizons (NASA/JHUAPL/SwRI, über USGS),
+  Süden mit einem neutralen Ton gefüllt. Mimas, die Uranusmonde und Dysnomia
+  sind einfarbig.
 - Ceres und Vesta: Karten der Mission Dawn
   (NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, über
   [USGS Astrogeology](https://astrogeology.usgs.gov/search)), auf

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AU_KM, type Planet, planets } from '../data/bodies';
 import { moons, moonsOf } from '../data/moons';
+import { smallBodies } from '../data/smallBodies';
 import { utFromMs } from '../sim/clock';
 import { eclipticToScene, helioEcliptic, sampleOrbit } from '../sim/ephemeris';
 import {
@@ -161,7 +162,7 @@ describe('Monde', () => {
     expect(moonRadius(moon, 2) / planetRadius(earth, 2)).toBeCloseTo(1737.4 / 6378, 2);
   });
 
-  for (const planet of planets) {
+  for (const planet of [...planets, ...smallBodies]) {
     const own = moonsOf(planet.id).sort((a, b) => a.semiMajorAxisKm - b.semiMajorAxisKm);
     if (own.length === 0) continue;
     it(`${planet.name}: Monde berühren weder Planet, Ring noch einander, auf jeder Stufe`, () => {

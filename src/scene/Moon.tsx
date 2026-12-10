@@ -102,7 +102,7 @@ export function Moon({ moon }: { moon: MoonData }) {
       {/* Gebunden rotierend: die Achsen kommen aus der Bahn, Länge 0° zeigt zum Planeten */}
       <group ref={pole}>
         <mesh ref={body}>
-          <sphereGeometry args={[1, 32, 16]} />
+          <sphereGeometry args={[1, 48, 24]} />
           <Surface
             ref={material}
             texture={moon.display.texture}

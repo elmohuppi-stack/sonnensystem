@@ -4,7 +4,6 @@ import {
   type Credit,
   FACT_SHEET,
   type HelioBody,
-  type Planet,
   planets,
   TEXTURE_CREDIT,
 } from '../data/bodies';
@@ -30,7 +29,7 @@ interface InfoPanelProps {
 export function InfoPanel({ body, onClose }: InfoPanelProps) {
   const titleId = `info-${body.id}`;
   const { color } = body.display;
-  const parent = body.kind === 'moon' ? planets.find((p) => p.id === body.parentId) : undefined;
+  const parent = body.kind === 'moon' ? parentOf(body) : undefined;
 
   return (
     <aside
@@ -94,9 +93,14 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
   );
 }
 
-/** „der Erde“, „des Jupiter“: Die Erde ist der einzige weibliche Planet mit Mond. */
-function genitive(planet: Planet): string {
-  return planet.id === 'earth' ? 'der Erde' : `des ${planet.name}`;
+/** Planet oder Zwergplanet, um den der Mond kreist. */
+function parentOf(moon: Moon): HelioBody | undefined {
+  return planets.find((p) => p.id === moon.parentId) ?? smallBodyById.get(moon.parentId);
+}
+
+/** „der Erde“, „der Eris“, „des Jupiter“. */
+function genitive(body: HelioBody): string {
+  return body.id === 'earth' || body.id === 'eris' ? `der ${body.name}` : `des ${body.name}`;
 }
 
 /** Pluto steht im NASA Planetary Fact Sheet, die übrigen Kleinkörper in der SBDB. */
@@ -235,11 +239,10 @@ function CometFacts({ comet }: { comet: HelioBody }) {
   );
 }
 
-function MoonFacts({ moon, parent }: { moon: Moon; parent: Planet | undefined }) {
+function MoonFacts({ moon, parent }: { moon: Moon; parent: HelioBody | undefined }) {
   const period = formatOrbitalPeriod(moon.orbitalPeriodDays);
-  const distanceLabel = parent
-    ? `Abstand zu${parent.id === 'earth' ? 'r' : 'm'} ${parent.name}`
-    : 'Abstand';
+  const feminine = parent?.id === 'earth' || parent?.id === 'eris';
+  const distanceLabel = parent ? `Abstand zu${feminine ? 'r' : 'm'} ${parent.name}` : 'Abstand';
   return (
     <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2">
       <InfoRow icon="📏" label="Durchmesser" value={formatKm(moon.diameterKm)} />
@@ -249,7 +252,11 @@ function MoonFacts({ moon, parent }: { moon: Moon; parent: Planet | undefined })
         label="Umlaufzeit"
         value={moon.retrograde ? `${period}, rückläufig` : period}
       />
-      <InfoRow icon="🌀" label="Eigendrehung" value="gebunden" />
+      <InfoRow
+        icon="🌀"
+        label="Eigendrehung"
+        value={moon.rotationUnknown ? 'unbekannt' : 'gebunden'}
+      />
       <InfoRow
         wide
         icon="🔭"

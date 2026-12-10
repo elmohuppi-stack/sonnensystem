@@ -28,8 +28,8 @@ describe('Suche', () => {
   });
 
   it('Anfang vor Wortanfang vor Teilwort', () => {
-    // „Mars“ vor „Deimos“ und „Phobos“, die nur als Mond des Mars passen würden
-    expect(ids('ma')).toEqual(['mars', 'makemake']);
+    // Erst Namen, die mit „ma“ beginnen, dann Mimas, in dem „ma“ nur vorkommt
+    expect(ids('ma')).toEqual(['mars', 'makemake', 'mimas']);
     expect(ids('komet')).toEqual(['halley']);
     expect(ids('rop')).toEqual(['europa']);
   });

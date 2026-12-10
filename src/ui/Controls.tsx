@@ -22,7 +22,8 @@ export function Controls() {
   const playing = useSim((s) => s.playing);
   const rate = useSim((s) => s.rate);
   const reverse = useSim((s) => s.reverse);
-  const { togglePlaying, setRate, toggleReverse } = useSim.getState();
+  const trueSpin = useSim((s) => s.trueSpin);
+  const { togglePlaying, setRate, toggleReverse, toggleTrueSpin } = useSim.getState();
   const sliderId = useId();
   const dateId = useId();
   const panel = useRef<HTMLFieldSetElement>(null);
@@ -155,7 +156,7 @@ export function Controls() {
           </output>
         </div>
 
-        <div className="flex gap-1">
+        <div className="flex flex-wrap justify-center gap-1">
           {RATE_PRESETS.map((preset) => {
             const active = Math.abs(rate - preset) / preset < 0.02;
             return (
@@ -174,6 +175,23 @@ export function Controls() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={toggleTrueSpin}
+            aria-pressed={trueSpin}
+            title={
+              trueSpin
+                ? 'Jeder Körper dreht sich mit dem echten Winkel. Bei schnellem Zeitraffer flimmert das.'
+                : 'Bei schnellem Zeitraffer drehen sich die Körper höchstens einmal in vier Sekunden. Einschalten für die echte Drehung.'
+            }
+            className={`ml-1 rounded-md px-2 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
+              trueSpin
+                ? 'bg-amber-500/30 text-amber-200'
+                : 'bg-white/5 text-gray-400 hover:bg-white/10'
+            }`}
+          >
+            Echte Drehung
+          </button>
         </div>
       </div>
     </fieldset>

@@ -28,6 +28,11 @@ export interface KeplerElements {
   n?: number;
   /** Epoche als julianisches Datum. */
   epochJd: number;
+  /**
+   * Pendeln um die mittlere Position, etwa bei Mimas in Resonanz mit Tethys: Zur
+   * mittleren Anomalie kommt `amplitude · sin(2π · Tage / periodDays + phase)`, Grad.
+   */
+  libration?: { amplitude: number; periodDays: number; phase: number };
 }
 
 const JD_J2000 = 2451545.0;
@@ -62,7 +67,10 @@ export function keplerPosition(
   out: Vec3 = { x: 0, y: 0, z: 0 },
 ): Vec3 {
   const days = ut + JD_J2000 - el.epochJd;
-  const big = eccentricAnomaly((el.ma + meanMotion(el) * days) * RAD, el.e);
+  let ma = el.ma + meanMotion(el) * days;
+  const lib = el.libration;
+  if (lib) ma += lib.amplitude * Math.sin((2 * Math.PI * days) / lib.periodDays + lib.phase * RAD);
+  const big = eccentricAnomaly(ma * RAD, el.e);
   const xp = el.a * (Math.cos(big) - el.e);
   const yp = el.a * Math.sqrt(1 - el.e * el.e) * Math.sin(big);
   const cw = Math.cos(el.w * RAD);

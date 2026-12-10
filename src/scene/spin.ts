@@ -24,13 +24,14 @@ export function createSpinner(id: string, rotationPeriodHours: number) {
       z.set(o.zAxis.x, o.zAxis.y, o.zAxis.z),
     );
     pole.quaternion.setFromRotationMatrix(basis);
-    const { rate, reverse, playing } = useSim.getState();
+    const { rate, reverse, playing, trueSpin } = useSim.getState();
     angle = displaySpin(
       angle,
       o.spin,
       revolutionsPerSecond(rotationPeriodHours, rate),
       spinDirection(id) * (reverse ? -1 : 1),
       playing ? deltaSeconds : 0,
+      trueSpin,
     );
     body.rotation.y = angle;
   };

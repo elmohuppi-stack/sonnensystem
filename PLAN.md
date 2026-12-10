@@ -455,16 +455,52 @@ In drei Schritten, jeder für sich lieferbar.
   nichts Messbares.
 - **Datenmenge:** JS 1,47 MB (422 KB gzip), keine neuen Texturen.
 
-#### Phase 3d – Weiter hinaus (Wünsche vom 10.12.2026, noch nicht geplant)
+#### Phase 3d – Weiter hinaus (Wünsche vom 10.12.2026)
 
-- [ ] Eigendrehung: Grenze von einer Umdrehung in 4 Sekunden anheben oder als
+- [x] Eigendrehung: Grenze von einer Umdrehung in 4 Sekunden anheben oder als
       Schalter „echte Drehung“ anbieten (Flimmern bei schnellem Zeitraffer)
 - [ ] Heliosphäre (Heliopause bei etwa 120 AE, Voyager 1 und 2) und Oortsche
       Wolke (2.000 bis über 100.000 AE); braucht eine eigene Außenansicht
 - [ ] Planet Neun, deutlich als hypothetisch gekennzeichnet: Band der möglichen
       Bahnen statt eines Punkts
-- [ ] Mehr Monde: Saturn (Mimas bis Iapetus), Uranus (Miranda bis Oberon),
+- [x] Mehr Monde: Saturn (Mimas bis Iapetus), Uranus (Miranda bis Oberon),
       Charon, Nereid, Dysnomia
+
+**Ergebnis und Abweichungen (Schalter und Monde)**
+
+- **Schalter „Echte Drehung“** neben den Tempostufen, aus beim Start. Er hebt
+  die Grenze von einer Umdrehung in vier Sekunden auf; bei schnellem Zeitraffer
+  flimmert es dann, wie erwartet. Er ist bernsteinfarben statt blau, damit er
+  nicht wie eine weitere Tempostufe aussieht, und bricht auf schmalen Handys in
+  eine eigene Zeile um.
+- **13 neue Monde, 22 insgesamt:** Mimas, Enceladus, Tethys, Dione, Rhea,
+  Iapetus, Miranda, Ariel, Umbriel, Titania, Oberon, Charon und Dysnomia.
+  Dysnomia kreist um Eris, die bei den Kleinkörpern steht und nicht bei den
+  Planeten; Liste, Infofeld („Mond der Eris“) und Szene suchen den Mutterkörper
+  deshalb in beiden.
+- **Nereid fehlt.** Ihre Bahn ist so exzentrisch (e = 0,75), dass sie bei
+  „Schön“ weiter als 97 Einheiten von Neptun hinausreichen und die Bahn von
+  Uranus schneiden müsste, damit die Abstände der Monde zueinander stimmen.
+- **Bahnen:** `scripts/fit-moon-ellipses.py` holt Horizons-Vektoren an 360
+  Zeitpunkten von 2000 bis 2050 (Dysnomia bis 2029, weiter reicht Horizons
+  nicht) und passt je Mond eine Ellipse an, beginnend bei den oskulierenden
+  Elementen und mit schrittweise längerem Zeitfenster; sonst liefen die
+  Anpassungen bei Mimas, Enceladus, Tethys, Dione und Miranda weg. Mimas und
+  Tethys stehen in Resonanz und schwingen mit 70,8 Jahren um ihre mittlere
+  Position (Mimas 44°, Tethys 2°); das steckt als Sinusglied im Bahnwinkel
+  (`libration` in `src/sim/kepler.ts`). Größte Fehler: Mimas 3,5° und 1,7 % im
+  Abstand, Miranda 4,9° (ihre geneigte Bahn wandert), alle anderen unter 1,1°.
+  Werte in `src/sim/moonOrbits.ts`, Referenzwerte in
+  `src/sim/fixtures/horizons-moons-3d.json`.
+- **Darstellung bei „Schön“:** Die Saturnmonde liegen außerhalb des Rings
+  zwischen 35,6 und 59 Einheiten, Titan dafür jetzt bei 51 statt 50.
+- **Texturen:** Cassini-Karten für Enceladus, Tethys, Dione, Rhea und Iapetus,
+  New-Horizons-Karte für Charon (Süden gefüllt), jeweils über USGS. Die Karten
+  sind photometrisch ausgeglichen und waren zu dunkel; sie sind aufgehellt. Die
+  zwei Farben von Iapetus sind deshalb nur schwach zu sehen. Mimas, die
+  Uranusmonde und Dysnomia sind einfarbig. Monde haben jetzt 48 × 24 statt
+  32 × 16 Segmente, aus der Nähe war der Rand sonst kantig.
+- **Datenmenge:** JS 1,48 MB (421 KB gzip), Texturen 6,4 MB (+0,8 MB).
 
 ### Phase 4 – Erlebnis
 

@@ -15,6 +15,8 @@ interface SimState {
   hoveredId: string | null;
   /** `low` schaltet Bloom ab und rendert mit einfacher Pixeldichte. */
   quality: Quality;
+  /** Eigendrehung immer echt, auch wenn sie bei schnellem Zeitraffer flimmert. */
+  trueSpin: boolean;
   /** Zählt hoch, wenn die Kamera den gewählten Körper neu ins Bild nehmen soll. */
   focusRequest: number;
   togglePlaying: () => void;
@@ -25,6 +27,7 @@ interface SimState {
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
   setQuality: (quality: Quality) => void;
+  toggleTrueSpin: () => void;
   /** Kamera neu ausrichten, etwa nach einem Sprung im Datum. */
   refocus: () => void;
 }
@@ -37,6 +40,7 @@ export const useSim = create<SimState>()((set) => ({
   selectedId: null,
   hoveredId: null,
   quality: 'high',
+  trueSpin: false,
   focusRequest: 0,
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   pause: () => set({ playing: false }),
@@ -46,6 +50,7 @@ export const useSim = create<SimState>()((set) => ({
   select: (selectedId) => set({ selectedId }),
   hover: (hoveredId) => set({ hoveredId }),
   setQuality: (quality) => set({ quality }),
+  toggleTrueSpin: () => set((s) => ({ trueSpin: !s.trueSpin })),
   refocus: () => set((s) => ({ focusRequest: s.focusRequest + 1 })),
 }));
 

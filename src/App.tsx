@@ -119,7 +119,7 @@ export default function App() {
           <a href={TEXTURE_CREDIT.licenseUrl} className="underline hover:text-gray-300">
             {TEXTURE_CREDIT.license}
           </a>
-          {' · Pluto: '}
+          {' · Pluto, Charon: '}
           <a href={PLUTO_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
             {PLUTO_TEXTURE_CREDIT.name}
           </a>

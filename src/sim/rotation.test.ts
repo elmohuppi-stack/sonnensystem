@@ -36,6 +36,11 @@ describe('displaySpin', () => {
     expect(displaySpin(1, 2.5, 10, 1, 0)).toBe(1);
   });
 
+  it('mit „Echte Drehung“ immer der echte Winkel, auch bei schnellem Zeitraffer', () => {
+    expect(displaySpin(1, 2.5, 30, 1, 0.016, true)).toBe(2.5);
+    expect(displaySpin(1, 2.5, 30, 1, 0, true)).toBe(2.5);
+  });
+
   it('geht stetig vom echten in den gedeckelten Winkel über', () => {
     const limit = MAX_TRUE_SPIN_REV_PER_SECOND;
     expect(displaySpin(0, 0.5, limit, 1, 0.1)).toBe(0.5);

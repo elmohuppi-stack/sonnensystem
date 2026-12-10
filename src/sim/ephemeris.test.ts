@@ -14,6 +14,7 @@ import {
 import horizons from './fixtures/horizons.json';
 import horizonsHalley from './fixtures/horizons-halley.json';
 import horizonsMoons from './fixtures/horizons-moons.json';
+import horizonsMoons3d from './fixtures/horizons-moons-3d.json';
 import horizonsSmall from './fixtures/horizons-small.json';
 import { orbitNormal } from './kepler';
 
@@ -333,4 +334,41 @@ describe('Komet Halley gegen JPL Horizons', () => {
     expect(nearest).toBeLessThan(0.59);
     expect(maxStepNearSun).toBeLessThan(0.1);
   });
+});
+
+describe('Monde aus Phase 3d gegen JPL Horizons', () => {
+  // Grenzen von 2000 bis 2050 (bei Dysnomia bis 2029, weiter rechnet Horizons nicht):
+  // Mimas pendelt in Resonanz mit Tethys, Mirandas geneigte Bahn präzediert.
+  const limits: Record<string, number> = {
+    mimas: 4,
+    enceladus: 1,
+    tethys: 1.5,
+    dione: 0.5,
+    rhea: 0.5,
+    iapetus: 0.5,
+    miranda: 5,
+    ariel: 0.5,
+    umbriel: 0.75,
+    titania: 0.5,
+    oberon: 0.5,
+    charon: 0.1,
+    dysnomia: 0.1,
+  };
+  const vectors = horizonsMoons3d.vectors as Record<
+    string,
+    { jd: number; x: number; y: number; z: number }[]
+  >;
+  for (const [id, limit] of Object.entries(limits)) {
+    it(`${id}: auf ${limit}° genau, Abstand auf 1 % (Mimas 2,5 %)`, () => {
+      const rows = (vectors[id] ?? []).filter((r) => r.jd >= 2451544.5 && r.jd <= 2469807.5);
+      expect(rows.length).toBeGreaterThanOrEqual(3);
+      for (const row of rows) {
+        const p = moonOffsetEcliptic(id, row.jd - JD_J2000);
+        expect(angleDeg(p, row), `${id} JD ${row.jd}`).toBeLessThan(limit);
+        // Mimas' Ellipse (e = 0,02) dreht sich einmal im Jahr; die feste Ellipse ist ein Kreis
+        const distance = id === 'mimas' ? 0.025 : 0.01;
+        expect(Math.abs(length(p) / length(row) - 1), `${id} JD ${row.jd}`).toBeLessThan(distance);
+      }
+    });
+  }
 });
