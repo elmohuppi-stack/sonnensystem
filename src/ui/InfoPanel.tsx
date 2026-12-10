@@ -34,7 +34,12 @@ interface InfoPanelProps {
 }
 
 function isFeature(body: HelioBody | Moon | Feature): body is Feature {
-  return body.kind === 'region' || body.kind === 'probe' || body.kind === 'star';
+  return (
+    body.kind === 'region' ||
+    body.kind === 'probe' ||
+    body.kind === 'star' ||
+    body.kind === 'nearStar'
+  );
 }
 
 /** Zeile unter dem Namen: „Zwergplanet“, „Mond des Jupiter“, „Raumsonde“ … */

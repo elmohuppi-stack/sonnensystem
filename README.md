@@ -10,8 +10,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > mit Tag und Nacht, eine brodelnde Sonne mit Korona und Schatten am
 > Saturnring (Phase 4a), ein Lichtstrahl in echter Lichtgeschwindigkeit und
 > eine Liste kommender Himmelsereignisse (Phase 4b), eine geführte Tour von der
-> Sonne bis Pluto und echte Klänge von Raumsonden (Phase 4c). Wie es
-> weitergeht, steht in [PLAN.md](PLAN.md).
+> Sonne bis Pluto und echte Klänge von Raumsonden (Phase 4c) und die
+> Nachbarsterne bis 50 Lichtjahre (Phase 5a). Wie es weitergeht, steht in
+> [PLAN.md](PLAN.md).
 
 ## Funktionen
 
@@ -56,6 +57,12 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   Venustransits, enge Begegnungen der hellen Planeten und Planetenparaden,
   jeweils fünf Jahre ab dem angezeigten Datum. Ein Klick springt hin, und
   Linien zeigen, wohin man von der Erde aus blickt.
+- **Nachbarsterne:** Über die Oortsche Wolke hinaus stehen alle 981 bekannten
+  Sterne im Umkreis von 50 Lichtjahren an ihrem echten Ort, gefärbt nach ihrer
+  Temperatur. 17 bekannte wie Proxima Centauri, Sirius und Wega haben einen
+  Namen und ein Infofeld. Sprungknöpfe führen zu Planeten, Oortscher Wolke und
+  Nachbarsternen; eine Leiste unten links zeigt den Maßstab in Kilometern, AE
+  oder Lichtjahren.
 - **Tour:** zehn Stationen von der Sonne bis Pluto, je mit einer kurzen Tafel.
   Die Kamera fliegt hin und kreist langsam; die Tour läuft von selbst weiter
   oder auf Knopfdruck.
@@ -151,6 +158,8 @@ src/
   data/sunInfo.ts     Die Sonne für Liste, Suche und Infofeld
   data/tour.ts        Stationen und Texte der Tour
   data/sounds.ts      Klänge aus dem All: Datei, Erklärung, Quelle
+  data/nearStars.ts   Sterne bis 50 Lichtjahre (erzeugt von scripts/fetch-hyg.py)
+  data/stars.ts       Bekannte Nachbarsterne: Namen, Texte, Infofeld
   audio/sound.ts      Ton: Hintergrundklang (Web Audio) und Aufnahmen
   data/voyagerPath.ts Bahnen der Voyagers (erzeugt von scripts/fetch-voyager.py)
   sim/                Rechenkern ohne React und Three.js
@@ -166,6 +175,7 @@ src/
     planetNine.ts       Mögliche Bahnen von Planet Neun
     belt.ts             Liest die Gürteldaten und rechnet wie der Shader
     rotation.ts         Eigendrehung für die Anzeige
+    starColor.ts        Sternfarbe aus dem Farbindex B-V
     events.ts           Finsternisse, Transits, Konjunktionen, Planetenparaden
     light.ts            Lichtlaufzeit von der Sonne
     fixtures/           Referenzwerte von JPL Horizons für die Tests
@@ -188,6 +198,7 @@ src/
     glowTexture.ts      Weicher runder Leuchtpunkt für Koma und Lichtstrahl
     LightBeam.tsx       Lichtstrahl von der Sonne zum gewählten Körper
     SightLines.tsx      Sichtlinien von der Erde zu einem Ereignis
+    NearStars.tsx       Nachbarsterne, ihre Namen und die Abstandsringe
     outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke und Sonden
     …                   Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
@@ -196,6 +207,8 @@ src/
     eventText.ts        Titel und Beschreibung der Ereignisse
     LightRow.tsx        Lichtlaufzeit im Infofeld, startet den Lichtstrahl
     TourPanel.tsx       Tafel der Tour mit Weiter, Zurück und Restzeit
+    StageSwitch.tsx     Sprung zu Planeten, Oortscher Wolke, Nachbarsternen
+    ScaleBar.tsx        Maßstabsleiste; die Länge rechnet scaleBarLength.ts
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
 public/textures/      Texturen (2K, Monde, Ceres und Vesta 1K)
@@ -211,6 +224,7 @@ scripts/
   fit-small-bodies.py         Bahnelemente von Ceres und Co. an Horizons anpassen
   fit-halley.py               Halleys Bahn je Umlauf an Horizons anpassen
   fetch-voyager.py            Bahnen der Voyagers von Horizons holen und ausdünnen
+  fetch-hyg.py                Sterne bis 50 Lichtjahre aus dem HYG-Katalog ziehen
 ```
 
 Vier Regeln halten den Code übersichtlich:
@@ -300,6 +314,9 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   [USGS Astrogeology](https://astrogeology.usgs.gov/search)), auf
   1024 × 512 Pixel verkleinert, Lücken an den Polen aufgefüllt. Eris, Haumea und
   Makemake sind einfarbig, weil es von ihnen keine Karten gibt.
+- Nachbarsterne: [HYG-Datenbank v4.1](https://github.com/astronexus/HYG-Database)
+  unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Die
+  daraus erzeugte Liste `src/data/nearStars.ts` steht unter derselben Lizenz.
 - Klänge: Aufnahmen der Plasmawellen-Instrumente von Cassini, Voyager 1 und
   Injun 3, bereitgestellt von NASA und der
   [University of Iowa](https://space-audio.org/) unter

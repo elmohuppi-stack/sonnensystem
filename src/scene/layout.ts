@@ -77,6 +77,18 @@ export function sceneDistance(level: number, au: number): number {
   return schoenDistance(au) + (real - schoenDistance(au)) * Math.max(level, 0);
 }
 
+/** Astronomische Einheiten pro Lichtjahr (IAU: 9.460.730.472.580,8 km). */
+export const AU_PER_LY = 9_460_730_472_580.8 / AU_KM;
+
+/**
+ * Szeneneinheiten pro Lichtjahr, weit draußen. Jenseits von Pluto ist auch „Schön“
+ * linear; Oortsche Wolke und Nachbarsterne behalten so in jedem Maßstab ihr echtes
+ * Verhältnis zueinander, nur alles zusammen ist bei „Schön“ kleiner.
+ */
+export function sceneUnitsPerLy(level: number): number {
+  return sceneDistance(level, 10 * AU_PER_LY) / 10;
+}
+
 /**
  * Szenenposition für eine Position in AE (Ekliptik). Die Richtung bleibt erhalten,
  * nur der Abstand zur Sonne wird umgerechnet.

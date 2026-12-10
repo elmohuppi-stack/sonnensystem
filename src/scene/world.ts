@@ -12,9 +12,11 @@ import { planets } from '../data/bodies';
 import { moons } from '../data/moons';
 import { probes } from '../data/outer';
 import { smallBodies } from '../data/smallBodies';
-import { helioEcliptic, moonOffsetEcliptic, type Vec3 } from '../sim/ephemeris';
+import { namedStars } from '../data/stars';
+import { eclipticToScene, helioEcliptic, moonOffsetEcliptic, type Vec3 } from '../sim/ephemeris';
 import { probeState } from '../sim/probe';
 import {
+  AU_PER_LY,
   moonExtent,
   moonRadius,
   moonScenePosition,
@@ -25,8 +27,12 @@ import {
   type ScaleTransition,
   scaleLevelAt,
   scenePosition,
+  sceneUnitsPerLy,
   sunRadius,
 } from './layout';
+
+/** So nah kommt die Kamera an einen Stern heran, in Lichtjahren. */
+const STAR_MIN_EXTENT_LY = 0.0005;
 
 export interface BodyFrame {
   /** Heliozentrisch in AE, Ekliptik. Bei Monden relativ zum Planeten. */
@@ -70,7 +76,25 @@ export const world = {
     ),
     // Raumsonden haben keine Größe; die Kamera rahmt sie über featureExtent ein
     ...probes.map((p) => [p.id, { au: zero(), pos: zero(), radius: 0, extent: 0 }] as const),
+    // Sterne stehen still; ihr Ort in AE ist fest, nur der Maßstab ändert die Szene
+    ...namedStars.map(
+      (s) =>
+        [
+          s.id,
+          {
+            au: { x: s.ly.x * AU_PER_LY, y: s.ly.y * AU_PER_LY, z: s.ly.z * AU_PER_LY },
+            pos: zero(),
+            radius: 0,
+            extent: 0,
+          },
+        ] as const,
+    ),
   ]),
+  /**
+   * Kamera in diesem Frame: Abstand zum Blickpunkt und Blickwinkel für die
+   * Maßstabsleiste, Abstand zur Sonne in Lichtjahren für das Überblenden zu den Sternen.
+   */
+  view: { distance: 1, fovDeg: 45, heightPx: 1, sunDistanceLy: 0 },
 };
 
 /** Rechnet Maßstab, Positionen und Größen für diesen Frame. */
@@ -114,6 +138,28 @@ export function updateWorld(ut: number, mode: ScaleMode, nowMs: number) {
     }
     scenePosition(level, frame.au, frame.pos);
   }
+  // Wie NearStars.tsx: ein Faktor für alle Sterne, damit die Kamera genau auf dem Punkt landet
+  const perLy = sceneUnitsPerLy(level);
+  for (const star of namedStars) {
+    const frame = world.bodies.get(star.id);
+    if (!frame) continue;
+    eclipticToScene(star.ly, frame.pos);
+    frame.pos.x *= perLy;
+    frame.pos.y *= perLy;
+    frame.pos.z *= perLy;
+    frame.extent = STAR_MIN_EXTENT_LY * perLy;
+  }
+}
+
+/**
+ * Weiter draußen als so viele Lichtjahre schrumpft das Sonnensystem auf einen Punkt;
+ * die Namen von Planeten, Monden, Sonden und Heliosphäre blenden dann aus.
+ */
+const SOLAR_LABELS_MAX_LY = 0.2;
+
+/** Namen im Sonnensystem zeigen? Liest den Abstand, den NearStars in diesem Frame rechnet. */
+export function solarLabelsVisible(): boolean {
+  return world.view.sunDistanceLy < SOLAR_LABELS_MAX_LY;
 }
 
 /** Setzt `target` auf die Szenenposition minus Ursprung. */

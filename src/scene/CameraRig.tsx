@@ -14,7 +14,7 @@ import {
 } from './camera';
 import { ionTailScene } from './cometView';
 import { bodyExtent, findBody, systemRadius } from './layout';
-import { featureExtent, outermostRadius } from './outerLayout';
+import { featureExtent, outermostRadius, stageRadius } from './outerLayout';
 import { world } from './world';
 
 /** Unterhalb dieser Breite liegt das Infofeld unten (Tailwind `md`). */
@@ -41,6 +41,7 @@ export function CameraRig() {
   const selectedId = useSim((s) => s.selectedId);
   const focusRequest = useSim((s) => s.focusRequest);
   const touring = useSim((s) => s.tourStop !== null);
+  const stage = useSim((s) => s.stage);
   const userAt = useRef(Number.NEGATIVE_INFINITY);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const width = useThree((s) => s.size.width);
@@ -101,10 +102,10 @@ export function CameraRig() {
       }
       void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
     } else {
-      void c.dollyTo(overviewDistance(systemRadius(world.level), camera.fov, aspect), true);
+      void c.dollyTo(overviewDistance(stageRadius(stage, world.level), camera.fov, aspect), true);
       void c.setFocalOffset(0, 0, 0, true);
     }
-  }, [selected, feature, focusRequest, aspect, panelAtBottom, camera.fov, flight, target]);
+  }, [selected, feature, stage, focusRequest, aspect, panelAtBottom, camera.fov, flight, target]);
 
   // Eigenes Drehen oder Zoomen merken: Dann hält das Kreisen der Tour kurz an
   useEffect(() => {
@@ -130,11 +131,15 @@ export function CameraRig() {
     // Sonden haben keine Größe; man kommt bis auf den Punkt heran
     c.minDistance =
       feature?.kind === 'probe' ? 0.01 : frame ? frame.extent * 1.5 : world.sunRadius * 1.5;
-    // Herauszoomen bis zur ganzen Oortschen Wolke
+    // Herauszoomen bis zu allen Nachbarsternen
     c.maxDistance = Math.max(
       overviewDistance(systemRadius(level), camera.fov, aspect) * 4,
       overviewDistance(outermostRadius(level), camera.fov, aspect) * 1.5,
+      overviewDistance(stageRadius('sterne', level), camera.fov, aspect) * 1.5,
     );
+    world.view.distance = c.distance;
+    world.view.fovDeg = camera.fov;
+    world.view.heightPx = height;
 
     // Maßstabswechsel: Abstand im selben Verhältnis mitnehmen, wie der Körper oder das
     // System wächst oder schrumpft. So bleibt der eigene Zoom erhalten. Aktueller Abstand
@@ -145,7 +150,7 @@ export function CameraRig() {
         ? bodyExtent(selected, level) / bodyExtent(selected, flight.level)
         : feature
           ? featureExtent(feature, level) / featureExtent(feature, flight.level)
-          : systemRadius(level) / systemRadius(flight.level);
+          : stageRadius(stage, level) / stageRadius(stage, flight.level);
       const end = c.getSpherical(scratch.spherical, true).radius * ratio;
       const now = c.distance * ratio;
       c.getFocalOffset(scratch.offset, false).multiplyScalar(ratio);

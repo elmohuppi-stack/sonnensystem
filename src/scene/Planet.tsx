@@ -9,7 +9,7 @@ import { Ring } from './Ring';
 import { createRingShadow } from './ringShadow';
 import { Surface } from './Surface';
 import { createSpinner } from './spin';
-import { placeRelative, world } from './world';
+import { placeRelative, solarLabelsVisible, world } from './world';
 
 /** Trefferfläche: mindestens dieser Anteil des Kameraabstands, also ein paar Pixel. */
 const HIT_FRACTION = 0.03;
@@ -84,7 +84,7 @@ export function Planet({ planet }: { planet: HelioBody }) {
         );
         crowded = px < LABEL_MIN_PX_FROM_SUN;
       }
-      label.current.style.visibility = crowded ? 'hidden' : 'visible';
+      label.current.style.visibility = crowded || !solarLabelsVisible() ? 'hidden' : 'visible';
     }
   }, -0.5);
 

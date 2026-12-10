@@ -23,7 +23,7 @@ import { useSim } from '../store';
 import { sceneDistance } from './layout';
 import { SCALE_GLSL, scaleUniforms } from './scaleGlsl';
 import { smoothstep } from './smoothstep';
-import { world } from './world';
+import { solarLabelsVisible, world } from './world';
 
 const ORBITS = 160;
 /** Punkte je Bahn. */
@@ -164,7 +164,10 @@ export function PlanetNine() {
     const group = label.current;
     if (group) {
       // Html von drei beachtet `visible` nicht; deshalb am Element selbst
-      if (text.current) text.current.style.visibility = state.fade > 0.3 ? 'visible' : 'hidden';
+      if (text.current) {
+        text.current.style.visibility =
+          state.fade > 0.3 && solarLabelsVisible() ? 'visible' : 'hidden';
+      }
       const r = Math.hypot(aphelionAu.x, aphelionAu.y, aphelionAu.z);
       const d = sceneDistance(level, r) / r;
       eclipticToScene(

@@ -1,10 +1,14 @@
 import { create } from 'zustand';
+import { namedStars } from './data/stars';
 import { TOUR } from './data/tour';
 import type { ScaleMode } from './scene/layout';
 import { clampUt, DEFAULT_RATE, utFromMs } from './sim/clock';
 import type { SkyEvent } from './sim/events';
 
 export type Quality = 'high' | 'low';
+
+/** Stufen des Zooms, je mit eigener Übersicht: das Planetensystem, die Oortsche Wolke, die Nachbarsterne. */
+export type Stage = 'planeten' | 'oort' | 'sterne';
 
 /** Ein Lichtstrahl von der Sonne zu einem Körper; `speed` 1 ist echte Lichtgeschwindigkeit. */
 export interface LightBeam {
@@ -40,6 +44,8 @@ interface SimState {
   soundOn: boolean;
   /** Körper, dessen Klang gerade spielt. */
   playingClip: string | null;
+  /** Stufe, deren Übersicht ohne Auswahl gezeigt wird. */
+  stage: Stage;
   togglePlaying: () => void;
   pause: () => void;
   setRate: (rate: number) => void;
@@ -64,7 +70,11 @@ interface SimState {
   setTourAuto: (auto: boolean) => void;
   toggleSound: () => void;
   setPlayingClip: (id: string | null) => void;
+  /** Zur Übersicht einer Stufe; eine Auswahl und die Tour enden. */
+  goToStage: (stage: Stage) => void;
 }
+
+const STAR_IDS = new Set(namedStars.map((s) => s.id));
 
 const SOUND_KEY = 'sonnensystem:ton';
 
@@ -97,16 +107,19 @@ export const useSim = create<SimState>()((set) => ({
   tourAuto: true,
   soundOn: storedSound(),
   playingClip: null,
+  stage: 'planeten',
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   pause: () => set({ playing: false }),
   setRate: (rate) => set({ rate }),
   toggleReverse: () => set((s) => ({ reverse: !s.reverse })),
   setScaleMode: (scaleMode) => set({ scaleMode }),
   // Wer während der Tour selbst etwas wählt, verlässt sie
+  // Ein Nachbarstern gehört zur Stufe der Sterne: Esc führt dann dorthin zurück
   select: (selectedId) =>
     set((s) => ({
       selectedId,
       tourStop: s.tourStop !== null && TOUR[s.tourStop]?.id === selectedId ? s.tourStop : null,
+      stage: selectedId === null ? s.stage : STAR_IDS.has(selectedId) ? 'sterne' : 'planeten',
     })),
   hover: (hoveredId) => set({ hoveredId }),
   setQuality: (quality) => set({ quality }),
@@ -156,6 +169,8 @@ export const useSim = create<SimState>()((set) => ({
       return { soundOn: !s.soundOn };
     }),
   setPlayingClip: (playingClip) => set({ playingClip }),
+  goToStage: (stage) =>
+    set((s) => ({ stage, selectedId: null, tourStop: null, focusRequest: s.focusRequest + 1 })),
 }));
 
 /**

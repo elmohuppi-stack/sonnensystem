@@ -6,6 +6,7 @@ import { type HelioBody, planets } from '../data/bodies';
 import { type Moon, moons } from '../data/moons';
 import { type Feature, features } from '../data/outer';
 import { smallBodies, smallBodyById } from '../data/smallBodies';
+import { namedStars } from '../data/stars';
 import { sunInfo } from '../data/sunInfo';
 
 export interface SearchEntry {
@@ -69,6 +70,7 @@ export const SEARCH_ENTRIES: readonly SearchEntry[] = [
   ...smallBodies.map((b) => entry(b, KIND_HINT[b.kind])),
   ...moons.map((m) => entry(m, moonHint(m))),
   ...features.map((f) => entry(f, f.hint)),
+  ...namedStars.map((s) => entry(s, s.hint)),
 ];
 
 /** Höchstens ein Buchstabe falsch, zu viel, zu wenig oder mit dem Nachbarn vertauscht? */

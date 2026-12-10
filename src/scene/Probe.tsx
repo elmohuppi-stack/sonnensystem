@@ -15,7 +15,7 @@ import { MAX_UT } from '../sim/clock';
 import { probeStart, probeState } from '../sim/probe';
 import { simTime, useSim } from '../store';
 import { scenePosition } from './layout';
-import { placeRelative, world } from './world';
+import { placeRelative, solarLabelsVisible, world } from './world';
 
 /** Bis 15 Jahre nach dem Start alle zwei Tage (Vorbeiflüge), danach alle 60 Tage. */
 const DENSE_DAYS = 15 * 365.25;
@@ -171,7 +171,8 @@ export function Probe({ probe }: { probe: Feature }) {
         ((state.screen.probe.x - state.screen.sun.x) * size.width) / 2,
         ((state.screen.probe.y - state.screen.sun.y) * size.height) / 2,
       );
-      label.current.style.visibility = px < LABEL_MIN_PX_FROM_SUN ? 'hidden' : 'visible';
+      label.current.style.visibility =
+        px < LABEL_MIN_PX_FROM_SUN || !solarLabelsVisible() ? 'hidden' : 'visible';
     }
   }, -0.5);
 

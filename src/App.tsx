@@ -5,6 +5,7 @@ import { USGS_TEXTURE_CREDIT } from './data/moons';
 import { featureById, features } from './data/outer';
 import { DAWN_TEXTURE_CREDIT, smallBodies } from './data/smallBodies';
 import { SOUND_CREDIT } from './data/sounds';
+import { HYG_CREDIT } from './data/stars';
 import { sunInfo } from './data/sunInfo';
 import { findBody, type ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
@@ -14,8 +15,10 @@ import { EventsPanel } from './ui/EventsPanel';
 import { InfoPanel } from './ui/InfoPanel';
 import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PlanetList } from './ui/PlanetList';
+import { ScaleBar } from './ui/ScaleBar';
 import { ScaleSwitch } from './ui/ScaleSwitch';
 import { Search } from './ui/Search';
+import { StageSwitch } from './ui/StageSwitch';
 import { TourPanel } from './ui/TourPanel';
 
 const SAMMLUNG = {
@@ -125,6 +128,9 @@ export default function App() {
           <div className="order-2 md:order-3">
             <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />
           </div>
+          <div className="order-4">
+            <StageSwitch />
+          </div>
         </div>
 
         {/* Tour und Ereignisliste nehmen den Platz des Infofelds ein */}
@@ -136,6 +142,7 @@ export default function App() {
           selected && <InfoPanel body={selected} onClose={() => select(null)} />
         )}
 
+        <ScaleBar />
         <Controls />
 
         <p className="absolute right-3 bottom-2 z-10 hidden text-[10px] text-gray-500 lg:block">
@@ -162,6 +169,14 @@ export default function App() {
           {' · Klänge: '}
           <a href={SOUND_CREDIT.url} className="underline hover:text-gray-300">
             {SOUND_CREDIT.name}
+          </a>
+          {' · Sterne: '}
+          <a href={HYG_CREDIT.url} className="underline hover:text-gray-300">
+            HYG
+          </a>
+          ,{' '}
+          <a href={HYG_CREDIT.licenseUrl} className="underline hover:text-gray-300">
+            {HYG_CREDIT.license}
           </a>
         </p>
       </main>

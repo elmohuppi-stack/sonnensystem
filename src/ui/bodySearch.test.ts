@@ -30,8 +30,17 @@ describe('Suche', () => {
   });
 
   it('Anfang vor Wortanfang vor Teilwort', () => {
-    // Erst Namen, die mit „ma“ beginnen, dann Mimas, in dem „ma“ nur vorkommt
-    expect(ids('ma')).toEqual(['mars', 'makemake', 'mimas']);
+    // Erst Namen, die mit „ma“ beginnen, dann Van Maanens Stern (Wortanfang), dann
+    // Mimas und die Sterne, in denen „ma“ nur vorkommt
+    expect(ids('ma')).toEqual([
+      'mars',
+      'makemake',
+      'van-maanen',
+      'mimas',
+      'proxima',
+      'alpha-cen-b',
+      'fomalhaut',
+    ]);
     expect(ids('komet')).toEqual(['halley']);
     expect(ids('rop')).toEqual(['europa']);
   });
@@ -41,7 +50,15 @@ describe('Suche', () => {
     expect(ids('Kalisto')[0]).toBe('callisto');
     expect(ids('Satrun')[0]).toBe('saturn');
     expect(ids('Nepun')[0]).toBe('neptune');
-    expect(ids('Eri')).toEqual(['eris']);
+    expect(ids('Eri')).toEqual(['eris', 'epsilon-eridani']);
+  });
+
+  it('findet Sonne und Nachbarsterne, deutsch und englisch', () => {
+    expect(ids('sonne')[0]).toBe('sun');
+    expect(ids('Wega')).toEqual(['vega']);
+    expect(ids('Vega')).toEqual(['vega']);
+    expect([...ids('alpha')].sort()).toEqual(['alpha-cen-a', 'alpha-cen-b']);
+    expect(ids('Barnard')[0]).toBe('barnard');
   });
 
   it('findet Sonden und Bereiche jenseits der Planeten', () => {

@@ -18,7 +18,7 @@ import { useSim } from '../store';
 import { sceneDistance } from './layout';
 import { SCALE_GLSL, scaleUniforms } from './scaleGlsl';
 import { smoothstep } from './smoothstep';
-import { world } from './world';
+import { solarLabelsVisible, world } from './world';
 
 /** Ringe vom Bug zum Heck und Punkte je Ring. */
 const RINGS = 64;
@@ -218,7 +218,7 @@ export function Heliosphere() {
     if (group) {
       // Html von drei beachtet `visible` nicht; deshalb an den Elementen selbst
       for (const t of texts.current) {
-        if (t) t.style.visibility = state.fade > 0.3 ? 'visible' : 'hidden';
+        if (t) t.style.visibility = state.fade > 0.3 && solarLabelsVisible() ? 'visible' : 'hidden';
       }
       anchors.forEach((n, k) => {
         const anchor = group.children[k];

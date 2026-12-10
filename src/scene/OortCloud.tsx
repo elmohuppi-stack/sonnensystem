@@ -140,7 +140,10 @@ export function OortCloud() {
     if (u.uLevel) u.uLevel.value = world.level;
     if (u.uOrigin) (u.uOrigin.value as Vector3).set(world.origin.x, world.origin.y, world.origin.z);
     if (u.uPointSize) u.uPointSize.value = POINT_PX * dpr;
-    if (u.uOpacity) u.uOpacity.value = 0.8 * state.fade;
+    // Zwischen den Sternen schrumpft die Wolke auf wenige Pixel; ihre vielen Punkte
+    // addierten sich dort zu einem grellen Fleck. Weit draußen nur noch ein Hauch.
+    const far = 1 - 0.75 * smoothstep(world.view.sunDistanceLy, 6, 25);
+    if (u.uOpacity) u.uOpacity.value = 0.8 * state.fade * far;
     if (points.current) points.current.visible = state.fade > 0.002;
   });
 

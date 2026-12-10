@@ -14,6 +14,7 @@ import { Heliosphere } from './Heliosphere';
 import { LightBeam } from './LightBeam';
 import { Moon } from './Moon';
 import { MoonOrbit } from './MoonOrbit';
+import { NearStars } from './NearStars';
 import { OortCloud } from './OortCloud';
 import { Orbit } from './Orbit';
 import { Planet } from './Planet';
@@ -33,11 +34,15 @@ export function SolarCanvas() {
     <Canvas
       dpr={quality === 'high' ? [1, 2] : 1}
       // Bei echten Größen geht die Kamera bis auf Millionstel Einheiten an Phobos heran,
-      // die Oortsche Wolke reicht aber eine Million Einheiten weit. Ein logarithmischer
+      // die Nachbarsterne reichen aber 30 Millionen Einheiten weit. Ein logarithmischer
       // Tiefenpuffer hält Vorder- und Hintergrund trotzdem auseinander.
       gl={{ logarithmicDepthBuffer: true }}
-      camera={{ fov: 45, near: 1e-7, far: 1e7, position: [0, 70, 50] }}
-      onPointerMissed={() => select(null)}
+      camera={{ fov: 45, near: 1e-7, far: 1e12, position: [0, 70, 50] }}
+      // Nur Klicks ins Leere der Leinwand; ein Klick auf einen Sternnamen (Html) läuft im
+      // DOM bis hierher weiter und würde die Auswahl sonst gleich wieder löschen
+      onPointerMissed={(event) => {
+        if (event.target instanceof HTMLCanvasElement) select(null);
+      }}
       fallback={<WebGLFallback />}
     >
       <PerformanceMonitor
@@ -81,6 +86,7 @@ export function SolarCanvas() {
       <Heliosphere />
       <PlanetNine />
       <OortCloud />
+      <NearStars />
       <LightBeam />
       <SightLines />
       <CameraRig />

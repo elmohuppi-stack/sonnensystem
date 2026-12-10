@@ -14,7 +14,7 @@ import { moonVisibility } from './moonVisibility';
 import { useMarkerGeometry } from './Planet';
 import { Surface } from './Surface';
 import { createMoonOrienter } from './spin';
-import { placeRelative, world } from './world';
+import { placeRelative, solarLabelsVisible, world } from './world';
 
 const HIT_FRACTION = 0.03;
 const MARKER_PX = 2;
@@ -81,7 +81,8 @@ export function Moon({ moon }: { moon: MoonData }) {
           hidden = px < LABEL_MIN_PX_FROM_PARENT;
         }
       }
-      label.current.style.visibility = hidden && !emphasized ? 'hidden' : 'visible';
+      label.current.style.visibility =
+        (hidden && !emphasized) || !solarLabelsVisible() ? 'hidden' : 'visible';
     }
   }, -0.5);
 

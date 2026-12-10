@@ -728,22 +728,77 @@ Weiter als bis zur Lokalen Gruppe geht es bewusst nicht: Die Zeitsimulation
 bewegt dort nichts mehr sichtbar, und das Sonnensystem ist nur noch eine
 Markierung.
 
-- [ ] **Nachbarsterne** bis etwa 20 bis 50 Lichtjahre, mit gemessenen
+#### Phase 5a – Nachbarsterne ✅ umgesetzt am 10.12.2026
+
+- [x] **Nachbarsterne** bis etwa 20 bis 50 Lichtjahre, mit gemessenen
       3D-Positionen aus dem HYG-Katalog (CC BY-SA 4.0; die daraus gezogene
       Sternliste steht dann unter derselben Lizenz), Farbe nach Spektraltyp,
       Namen wie Proxima Centauri, Alpha Centauri, Barnards Stern und Sirius.
       Der Sternhimmel (Panoramafoto von der Erde aus) blendet dabei aus und
       macht echten Sternen im Raum Platz.
+- [x] **Bedienung:** Sprungknöpfe für die Stufen (das Mausrad bräuchte rund
+      90 Rasten), Maßstabsanzeige in Lichtjahren; die drei Maßstäbe gelten nur
+      im Sonnensystem, draußen ist alles maßstabsgetreu. Umgesetzt bis zu den
+      Nachbarsternen; Milchstraße und Lokale Gruppe folgen mit 5b und 5c.
+
+**Ergebnis und Abweichungen**
+
+- **Sterne** (`src/data/nearStars.ts`, erzeugt von `scripts/fetch-hyg.py`; Szene
+  in `src/scene/NearStars.tsx`): alle 981 Sterne des HYG-Katalogs v4.1 im
+  Umkreis von 50 Lichtjahren, an ihrem gemessenen Ort, in Ekliptik-Koordinaten
+  umgerechnet wie der Rest der App. Die Entfernung kommt aus den Koordinaten
+  selbst; die Spalte `dist` des Katalogs weicht bei 55 Gliese-Sternen um bis zu
+  0,04 Lichtjahre davon ab. Farbe aus dem Farbindex B-V über die Temperatur,
+  Größe und Helligkeit nach der absoluten Helligkeit: Arktur und Wega sind
+  große, helle Punkte, Rote Zwerge wie Proxima glimmen nur. Wo B-V fehlt (meist
+  schwache Rote Zwerge), gilt ein Wert nach der Spektralklasse. Die Liste steht
+  wie der Katalog unter CC BY-SA 4.0.
+- **17 bekannte Sterne** (`src/data/stars.ts`) haben einen Namen im Raum, ein
+  Infofeld und stehen in der Suche: Proxima, Alpha Centauri A und B, Barnards
+  Pfeilstern, Wolf 359, Sirius, Epsilon Eridani, Prokyon, Tau Ceti, 61 Cygni,
+  Van Maanens Stern, Atair, Wega, Fomalhaut, Pollux, Arktur, Kapella. Deutsche
+  Namen und Beschreibungen sind eigene Texte; HYG kennt Tau Ceti und 61 Cygni
+  nicht unter diesen Namen und hat bei Capella und Sirius unbrauchbare
+  Spektraltypen, deshalb steht im Infofeld eine Art auf Deutsch. Fakten:
+  Entfernung, Leuchtkraft im sichtbaren Licht und das Jahr, in dem das Licht
+  losging, das heute ankommt. Ein Klick auf den Namen fliegt hin.
+- **Namen entflechten:** Jedes Frame werden die Namen auf den Bildschirm
+  projiziert; wer einen wichtigeren überdeckt, bleibt aus (gewählter Stern,
+  Sonne, Alpha Centauri A, Proxima, Sirius, Wega, Arktur, dann nach
+  Entfernung). Aus 50 Lichtjahren steht so „Alpha Centauri A“ für das ganze
+  System, aus der Nähe kommen Proxima und B dazu. Die Namen im Sonnensystem
+  (Planeten, Monde, Sonden, Heliosphäre) blenden ab 0,2 Lichtjahren aus.
+- **Übergang:** Die Sterne blenden zwischen 0,15 und 1 Lichtjahr Abstand der
+  Kamera zur Sonne ein, das Panorama des Sternhimmels zwischen 1,5 und 8
+  Lichtjahren aus; es zeigt den Himmel von der Erde aus, draußen stehen die
+  Sterne im Raum. Die Oortsche Wolke wird weit draußen schwächer, sonst
+  addieren sich ihre Punkte zu einem grellen Fleck. Ringe in der Ekliptik bei
+  10, 25 und 50 Lichtjahren geben Halt.
+- **Maßstab:** Abweichend vom Plan gilt „Schön“ auch draußen, aber linear:
+  Jenseits von Pluto staucht „Schön“ jeden Abstand gleich, um den Faktor 19.
+  Oortsche Wolke und Sterne stehen so in jedem Maßstab im echten Verhältnis
+  zueinander, und es gibt keinen Sprung, wenn die Kamera hinausfliegt.
+- **Bedienung** (`src/ui/StageSwitch.tsx`, `src/ui/ScaleBar.tsx`): Sprungknöpfe
+  Planeten, Oortsche Wolke und Nachbarsterne unter dem Maßstab; Esc nach einem
+  Stern führt zurück zu den Sternen. Mit dem Mausrad sind es von den Planeten
+  bis 50 Lichtjahre gut 20 Rasten. Die Maßstabsleiste unten links zeigt
+  Kilometer, AE oder Lichtjahre, je nach Zoom; bei „Schön“ erst weit draußen,
+  wo der Maßstab linear ist.
+- **Kamera:** Die ferne Schnittebene liegt jetzt bei 10¹² statt 10⁷ Einheiten.
+  Ein Klick auf einen Namen (HTML über der Leinwand) zählt nicht mehr als Klick
+  ins Leere, der die Auswahl löschte.
+
+#### Phase 5b – Milchstraße
+
 - [ ] **Milchstraße** als deutlich gekennzeichnetes Modell, denn ein Bild von
       außen gibt es nicht: Spiralarme, Zentrum, „Sie sind hier“ in 8.178 pc
       (rund 26.700 Lichtjahre) Abstand zum Zentrum (GRAVITY 2019). Als Scheibe
       eignet sich die ESA-Ansicht nach Gaia-Daten von 2025 (CC BY-SA 3.0 IGO)
       oder ein eigenes Modell.
+#### Phase 5c – Lokale Gruppe
+
 - [ ] **Lokale Gruppe:** Andromeda, Dreiecksnebel, Magellansche Wolken und die
       Zwerggalaxien mit Entfernungen aus dem McConnachie-Katalog.
-- [ ] **Bedienung:** Sprungknöpfe für die Stufen (das Mausrad bräuchte rund
-      90 Rasten), Maßstabsanzeige in Lichtjahren; die drei Maßstäbe gelten nur
-      im Sonnensystem, draußen ist alles maßstabsgetreu.
 
 ### Phase 6 – Spielen und Lernen
 
