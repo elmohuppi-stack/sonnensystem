@@ -24,8 +24,18 @@ export function Controls() {
   const reverse = useSim((s) => s.reverse);
   const trueSpin = useSim((s) => s.trueSpin);
   const eventsOpen = useSim((s) => s.eventsOpen);
-  const { togglePlaying, setRate, toggleReverse, toggleTrueSpin, setEventsOpen } =
-    useSim.getState();
+  const touring = useSim((s) => s.tourStop !== null);
+  const soundOn = useSim((s) => s.soundOn);
+  const {
+    togglePlaying,
+    setRate,
+    toggleReverse,
+    toggleTrueSpin,
+    setEventsOpen,
+    startTour,
+    endTour,
+    toggleSound,
+  } = useSim.getState();
   const sliderId = useId();
   const dateId = useId();
   const panel = useRef<HTMLFieldSetElement>(null);
@@ -112,6 +122,52 @@ export function Controls() {
           }`}
         >
           Ereignisse
+        </button>
+        <button
+          type="button"
+          onClick={touring ? endTour : startTour}
+          aria-pressed={touring}
+          title="Geführte Tour von der Sonne bis Pluto"
+          className={`rounded-md px-2 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
+            touring ? 'bg-amber-500/40 text-amber-100' : 'bg-white/10 hover:bg-white/20'
+          }`}
+        >
+          Tour
+        </button>
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+          aria-label="Ton"
+          title={
+            soundOn
+              ? 'Ton aus'
+              : 'Ton an: leiser Hintergrundklang, dazu echte Aufnahmen von Raumsonden'
+          }
+          className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
+            soundOn ? 'bg-blue-500/40 text-blue-100' : 'bg-white/10 hover:bg-white/20'
+          }`}
+        >
+          <Icon>
+            <path d="M4 9v6h4l5 4V5L8 9z" />
+            {soundOn ? (
+              <path
+                d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            ) : (
+              <path
+                d="M16 9l6 6M22 9l-6 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            )}
+          </Icon>
         </button>
       </div>
 

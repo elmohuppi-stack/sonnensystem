@@ -14,6 +14,8 @@ interface PlanetListProps {
   planets: readonly HelioBody[];
   /** Heliosphäre, Sonden, Oortsche Wolke: am Ende, abgesetzt. */
   beyond: readonly Feature[];
+  /** Die Sonne, ganz oben. */
+  star: Feature;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -23,7 +25,7 @@ interface PlanetListProps {
  * Die Monde eines Planeten erscheinen darunter, sobald er oder einer seiner Monde
  * ausgewählt ist.
  */
-export function PlanetList({ planets, beyond, selectedId, onSelect }: PlanetListProps) {
+export function PlanetList({ planets, beyond, star, selectedId, onSelect }: PlanetListProps) {
   const openParent = moons.find((m) => m.id === selectedId)?.parentId ?? selectedId;
 
   return (
@@ -35,6 +37,9 @@ export function PlanetList({ planets, beyond, selectedId, onSelect }: PlanetList
         Himmelskörper
       </h2>
       <ul className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+        <li className="flex shrink-0">
+          <BodyButton body={star} selected={star.id === selectedId} onSelect={onSelect} />
+        </li>
         {planets.map((planet) => {
           const own = planet.id === openParent ? moons.filter((m) => m.parentId === planet.id) : [];
           return (

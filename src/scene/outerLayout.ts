@@ -2,7 +2,7 @@
  * Kamerarahmen für Heliosphäre, Oortsche Wolke und Raumsonden.
  */
 import { type Feature, OORT_OUTER_AU } from '../data/outer';
-import { sceneDistance } from './layout';
+import { sceneDistance, sunRadius } from './layout';
 import { world } from './world';
 
 /**
@@ -11,8 +11,13 @@ import { world } from './world';
  */
 const PROBE_FRAME = 0.3;
 
+/** Die Sonne füllt das Bild nicht ganz; so viele Sonnenradien zeigt die Kamera. */
+const SUN_FRAME = 1.4;
+
 /** Halbe Breite dessen, was die Kamera beim Anflug zeigt, in Szeneneinheiten. */
 export function featureExtent(feature: Feature, level: number): number {
+  // Die Sonne mit etwas Korona drumherum
+  if (feature.kind === 'star') return sunRadius(level) * SUN_FRAME;
   if (feature.kind === 'region') return sceneDistance(level, feature.frameAu ?? 0);
   const au = world.bodies.get(feature.id)?.au;
   const r = au ? Math.hypot(au.x, au.y, au.z) : 0;

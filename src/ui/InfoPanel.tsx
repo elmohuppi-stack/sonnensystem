@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { playClip, stopClip } from '../audio/sound';
 import {
   AU_KM,
   type Credit,
@@ -10,6 +11,7 @@ import {
 import { MOON_DATA_SOURCE, type Moon } from '../data/moons';
 import type { Feature } from '../data/outer';
 import { type CometInfo, SBDB_SOURCE, smallBodyById } from '../data/smallBodies';
+import { clipById } from '../data/sounds';
 import { DAYS_PER_YEAR, msFromUt } from '../sim/clock';
 import { probeState } from '../sim/probe';
 import { jumpTo, simTime, useSim } from '../store';
@@ -32,7 +34,7 @@ interface InfoPanelProps {
 }
 
 function isFeature(body: HelioBody | Moon | Feature): body is Feature {
-  return body.kind === 'region' || body.kind === 'probe';
+  return body.kind === 'region' || body.kind === 'probe' || body.kind === 'star';
 }
 
 /** Zeile unter dem Namen: „Zwergplanet“, „Mond des Jupiter“, „Raumsonde“ … */
@@ -52,6 +54,7 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
   const label = kindLabel(body, parent);
   const showEnglish = body.nameEn !== body.name;
   const texture = isFeature(body) ? undefined : body.display;
+  const clip = clipById.get(body.id);
 
   return (
     <aside
@@ -102,12 +105,20 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
         <PlanetFacts planet={body} />
       )}
 
+      <SoundRow id={body.id} />
+
       <p className="mt-3 text-[11px] text-gray-500 sm:mt-4">
         Quelle: <CreditLink credit={isFeature(body) ? body.source : sourceOf(body)} />
         {texture?.texture && (
           <>
             {' · Textur: '}
             <CreditLink credit={texture.textureCredit ?? TEXTURE_CREDIT} />
+          </>
+        )}
+        {clip && (
+          <>
+            {' · Klang: '}
+            <CreditLink credit={clip.credit} />
           </>
         )}
       </p>
@@ -344,6 +355,32 @@ function FeatureFacts({ feature }: { feature: Feature }) {
         />
       ))}
     </dl>
+  );
+}
+
+/** Echte Aufnahme einer Raumsonde, falls es eine gibt; spielt auch bei ausgeschaltetem Ton. */
+function SoundRow({ id }: { id: string }) {
+  const playing = useSim((s) => s.playingClip === id);
+  const clip = clipById.get(id);
+  if (!clip) return null;
+  return (
+    <div className="mt-2 rounded-lg bg-white/5 px-2 py-1.5 sm:mt-3 sm:px-3 sm:py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] text-gray-400 sm:text-xs">Klang aus dem All</p>
+          <p className="text-xs font-medium sm:text-sm">{clip.title}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => (playing ? stopClip() : void playClip(id))}
+          aria-pressed={playing}
+          className="shrink-0 rounded-md bg-blue-500/80 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-blue-300"
+        >
+          {playing ? 'Stopp' : 'Anhören'}
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] leading-snug text-gray-400 sm:text-xs">{clip.detail}</p>
+    </div>
   );
 }
 

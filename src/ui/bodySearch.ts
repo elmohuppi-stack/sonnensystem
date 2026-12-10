@@ -6,6 +6,7 @@ import { type HelioBody, planets } from '../data/bodies';
 import { type Moon, moons } from '../data/moons';
 import { type Feature, features } from '../data/outer';
 import { smallBodies, smallBodyById } from '../data/smallBodies';
+import { sunInfo } from '../data/sunInfo';
 
 export interface SearchEntry {
   id: string;
@@ -63,6 +64,7 @@ function entry(body: HelioBody | Moon | Feature, hint: string): SearchEntry {
 
 /** Alle wählbaren Körper in der Reihenfolge, in der sie bei gleich guten Treffern stehen. */
 export const SEARCH_ENTRIES: readonly SearchEntry[] = [
+  entry(sunInfo, sunInfo.hint),
   ...planets.map((p) => entry(p, KIND_HINT[p.kind])),
   ...smallBodies.map((b) => entry(b, KIND_HINT[b.kind])),
   ...moons.map((m) => entry(m, moonHint(m))),

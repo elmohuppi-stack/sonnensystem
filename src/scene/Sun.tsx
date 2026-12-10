@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
@@ -195,10 +195,18 @@ export function Sun() {
     }
   });
 
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    useSim.getState().select('sun');
+  };
+
   return (
     <group ref={root}>
       <group ref={pole}>
-        <mesh ref={mesh} material={materials.surface}>
+        {/* Nur die Kugel ist anklickbar; die Korona hat keine Handler und verdeckt so
+            keine Planeten dahinter */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: Three.js-Objekt, kein DOM-Element; per Tastatur geht es über die Liste */}
+        <mesh ref={mesh} material={materials.surface} onClick={onClick}>
           <sphereGeometry args={[1, 64, 32]} />
         </mesh>
         {/* Ebene 2 × 2, im Shader auf uExtent Sonnenradien gedehnt; immer sichtbar halten */}

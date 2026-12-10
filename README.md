@@ -9,8 +9,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > Oortsche Wolke und der hypothetische Planet Neun (Phase 3d), dazu eine Erde
 > mit Tag und Nacht, eine brodelnde Sonne mit Korona und Schatten am
 > Saturnring (Phase 4a), ein Lichtstrahl in echter Lichtgeschwindigkeit und
-> eine Liste kommender Himmelsereignisse (Phase 4b). Wie es weitergeht, steht
-> in [PLAN.md](PLAN.md).
+> eine Liste kommender Himmelsereignisse (Phase 4b), eine geführte Tour von der
+> Sonne bis Pluto und echte Klänge von Raumsonden (Phase 4c). Wie es
+> weitergeht, steht in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
@@ -55,6 +56,12 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   Venustransits, enge Begegnungen der hellen Planeten und Planetenparaden,
   jeweils fünf Jahre ab dem angezeigten Datum. Ein Klick springt hin, und
   Linien zeigen, wohin man von der Erde aus blickt.
+- **Tour:** zehn Stationen von der Sonne bis Pluto, je mit einer kurzen Tafel.
+  Die Kamera fliegt hin und kreist langsam; die Tour läuft von selbst weiter
+  oder auf Knopfdruck.
+- **Ton:** ein leiser Hintergrundklang und echte Aufnahmen von Raumsonden, die
+  Plasma- und Funkwellen hörbar machen: Sonne, Erde, Jupiter, Saturn und die
+  Heliopause. Standardmäßig aus; „Anhören“ im Infofeld geht immer.
 - **Suche:** „/“ oder ein Tipp ins Suchfeld, dann zum Beispiel „Ganymed“.
   Deutsche und englische Namen, ohne Umlaute und mit einem Tippfehler; Enter
   fliegt hin.
@@ -141,6 +148,10 @@ src/
   data/smallBodies.ts Ceres, Vesta, Eris, Haumea, Makemake, Halley mit angepassten Bahnen
   data/halleyOrbit.ts Halleys Bahn je Umlauf (erzeugt von scripts/fit-halley.py)
   data/outer.ts       Heliosphäre, Oortsche Wolke, Voyager 1 und 2: Texte und Maße
+  data/sunInfo.ts     Die Sonne für Liste, Suche und Infofeld
+  data/tour.ts        Stationen und Texte der Tour
+  data/sounds.ts      Klänge aus dem All: Datei, Erklärung, Quelle
+  audio/sound.ts      Ton: Hintergrundklang (Web Audio) und Aufnahmen
   data/voyagerPath.ts Bahnen der Voyagers (erzeugt von scripts/fetch-voyager.py)
   sim/                Rechenkern ohne React und Three.js
     clock.ts            Datum (Tage seit J2000), Tempo, erlaubter Zeitraum
@@ -184,9 +195,11 @@ src/
     EventsPanel.tsx     Liste der Ereignisse mit Filter, ein Klick springt hin
     eventText.ts        Titel und Beschreibung der Ereignisse
     LightRow.tsx        Lichtlaufzeit im Infofeld, startet den Lichtstrahl
+    TourPanel.tsx       Tafel der Tour mit Weiter, Zurück und Restzeit
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
 public/textures/      Texturen (2K, Monde, Ceres und Vesta 1K)
+public/audio/         Aufnahmen von Raumsonden (University of Iowa)
 public/data/          Bahnen der Gürtelkörper (small-bodies.bin, 15 Byte je Körper)
 scripts/
   to-games.sh                 Build in die Spielesammlung kopieren
@@ -287,6 +300,12 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   [USGS Astrogeology](https://astrogeology.usgs.gov/search)), auf
   1024 × 512 Pixel verkleinert, Lücken an den Polen aufgefüllt. Eris, Haumea und
   Makemake sind einfarbig, weil es von ihnen keine Karten gibt.
+- Klänge: Aufnahmen der Plasmawellen-Instrumente von Cassini, Voyager 1 und
+  Injun 3, bereitgestellt von NASA und der
+  [University of Iowa](https://space-audio.org/) unter
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Saturn:
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Sie liegen
+  unverändert in `public/audio/`.
 - Die Namensnennung steht im Infofeld und unten rechts auf großen Bildschirmen.
 - Die Maße des Saturnrings (C-Ring innen bis A-Ring außen) sind aus den Radien in
   Kilometern berechnet, siehe `src/data/bodies.ts`.

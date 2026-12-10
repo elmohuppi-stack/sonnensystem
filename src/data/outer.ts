@@ -9,8 +9,10 @@
  * Brown & Batygin (2021) für Planet Neun.
  */
 import type { Credit } from './bodies';
+import { sunInfo } from './sunInfo';
 
-export type FeatureKind = 'region' | 'probe';
+/** `star` ist nur die Sonne (sunInfo.ts): Sie steht in Liste und Infofeld wie ein Bereich. */
+export type FeatureKind = 'region' | 'probe' | 'star';
 
 export interface FeatureFact {
   icon: string;
@@ -172,6 +174,6 @@ export const features: readonly Feature[] = [
   },
 ];
 
-export const featureById = new Map(features.map((f) => [f.id, f] as const));
+export const featureById = new Map([sunInfo, ...features].map((f) => [f.id, f] as const));
 
 export const probes = features.filter((f) => f.kind === 'probe');

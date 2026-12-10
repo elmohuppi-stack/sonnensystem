@@ -614,8 +614,8 @@ Aufgeteilt wie Phase 3, jede Teilphase wird für sich fertig und deployt.
   Äquators. 2017 (+26,7°) und 2003 (−26,4°) liegt er breit auf einer
   Halbkugel.
 - **Offen:** Die Sonne lässt sich weder auswählen noch suchen; für die Tour
-  in 4c braucht es das. (Dass die Kamera bei einer Auswahl während eines
-  Maßstabswechsels in der Übersicht stehen blieb, ist in 4b behoben.)
+  in 4c braucht es das. (Behoben in 4c; dass die Kamera bei einer Auswahl
+  während eines Maßstabswechsels in der Übersicht stehen blieb, in 4b.)
 
 #### Phase 4b – Zeit und Ereignisse ✅ umgesetzt am 10.12.2026
 
@@ -670,11 +670,54 @@ Aufgeteilt wie Phase 3, jede Teilphase wird für sich fertig und deployt.
 - **Nebenbei:** Der weiche runde Leuchtpunkt der Kometenkoma liegt jetzt in
   `src/scene/glowTexture.ts` und dient auch der Spitze des Lichtstrahls.
 
-#### Phase 4c – Tour und Ton
+#### Phase 4c – Tour und Ton ✅ umgesetzt am 10.12.2026
 
-- [ ] Geführte Tour von der Sonne bis Pluto mit Texttafeln und automatischer
+- [x] Geführte Tour von der Sonne bis Pluto mit Texttafeln und automatischer
       Kamera
-- [ ] Ton: Ambient-Klang, NASA-„Planetenklänge“ beim Auswählen, stummschaltbar
+- [x] Ton: Ambient-Klang, NASA-„Planetenklänge“ beim Auswählen, stummschaltbar
+
+**Ergebnis und Abweichungen**
+
+- **Sonne wählbar:** Sie steht oben in der Liste, in der Suche und ist
+  anklickbar. Ihr Infofeld zeigt Durchmesser, Masse, Temperaturen, Drehung und
+  Alter nach dem NASA Sun Fact Sheet (`src/data/sunInfo.ts`). Technisch ist sie
+  ein Eintrag der neuen Art `star` neben Heliosphäre und Sonden; die Kamera
+  rahmt sie mit etwas Korona.
+- **Tour** (`src/data/tour.ts`, `src/ui/TourPanel.tsx`): Knopf „Tour“ in der
+  Zeitleiste. Zehn Stationen von der Sonne über alle Planeten bis Pluto, je
+  eine Tafel mit Überschrift und zwei, drei Sätzen. Die Tafel nimmt den Platz
+  des Infofelds ein. Nach 20 Sekunden geht es von selbst weiter, ein Balken
+  zeigt die Restzeit; anhalten, zurück, weiter. Die Kamera fliegt hin und
+  kreist dann langsam um den Körper, einmal in gut zwei Minuten; wer selbst
+  dreht oder zoomt, hat fünf Sekunden Ruhe. Bei „reduzierter Bewegung“ im
+  System kreist sie nicht.
+  - Die Tour bremst die Zeit auf höchstens einen Tag pro Sekunde, sonst rast
+    jeder Planet während seiner Station ein gutes Stück um die Sonne.
+  - Wer selbst etwas wählt oder die Ereignisse öffnet, verlässt die Tour. Esc
+    beendet sie, der Körper bleibt gewählt; „Tour beenden, Steckbrief zeigen“
+    ebenso.
+- **Ton** (`src/audio/sound.ts`): Knopf mit Lautsprecher in der Zeitleiste,
+  standardmäßig aus, die Wahl bleibt im Browser gespeichert.
+  - Der Hintergrundklang wird im Browser erzeugt, ohne Datei: tiefe, leicht
+    verstimmte Quinten, die langsam atmen, unter einem wandernden Tiefpass,
+    dazu leises Rauschen. Während eine Aufnahme spielt, wird er leiser.
+  - Statt „NASA-Planetenklängen“ für jeden Planeten gibt es echte Aufnahmen
+    nur, wo es welche gibt. Sie stammen von der University of Iowa, die die
+    Plasmawellen-Instrumente vieler NASA-Sonden baut, und stehen unter CC BY
+    4.0 (Saturn: CC BY 3.0); unverändert in `public/audio/`, zusammen 1,4 MB,
+    geladen erst beim Abspielen. Sonne: Funkausbrüche nach der Eruption vom
+    28.10.2003 (Cassini). Erde: Chorus aus den Strahlungsgürteln (Injun 3).
+    Jupiter: Blitz-Whistler (Voyager 1, 1979). Saturn: Funkwellen der
+    Polarlichter (Cassini). Heliosphäre und Voyager 1: Funkwellen von der
+    Heliopause, 1982 bis 2003. Merkur, Venus, Mars, Uranus, Neptun und Pluto
+    bleiben stumm; für Uranus und Neptun gibt es nur Videos, keine Dateien.
+  - Bei eingeschaltetem Ton spielt die Aufnahme, sobald der Körper gewählt
+    wird, auch in der Tour. Im Infofeld steht sie als „Klang aus dem All“ mit
+    „Anhören“ und einer Erklärung, was zu hören ist und was gerafft oder
+    verschoben wurde; das geht auch bei ausgeschaltetem Ton.
+  - Kein `PositionalAudio`: Die Aufnahmen gehören zu einem Körper, nicht zu
+    einem Ort im Raum, und ein Klang, der beim Drehen wandert, würde nur
+    verwirren.
 
 ### Phase 5 – Über das Sonnensystem hinaus (Wunsch vom 10.12.2026)
 

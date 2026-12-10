@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
+import { initSound } from './audio/sound';
 import { PLUTO_TEXTURE_CREDIT, planets, TEXTURE_CREDIT } from './data/bodies';
 import { USGS_TEXTURE_CREDIT } from './data/moons';
 import { featureById, features } from './data/outer';
 import { DAWN_TEXTURE_CREDIT, smallBodies } from './data/smallBodies';
+import { SOUND_CREDIT } from './data/sounds';
+import { sunInfo } from './data/sunInfo';
 import { findBody, type ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
 import { useSim } from './store';
@@ -13,6 +16,7 @@ import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PlanetList } from './ui/PlanetList';
 import { ScaleSwitch } from './ui/ScaleSwitch';
 import { Search } from './ui/Search';
+import { TourPanel } from './ui/TourPanel';
 
 const SAMMLUNG = {
   uebersicht: '../../index.html',
@@ -41,15 +45,19 @@ export default function App() {
   const selectedId = useSim((s) => s.selectedId);
   const scaleMode = useSim((s) => s.scaleMode);
   const eventsOpen = useSim((s) => s.eventsOpen);
+  const tourStop = useSim((s) => s.tourStop);
   const { select, setScaleMode } = useSim.getState();
   const selected = selectedId ? (findBody(selectedId) ?? featureById.get(selectedId)) : undefined;
+
+  useEffect(initSound, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // Erst die Ereignisliste schließen, dann die Auswahl
+      // Erst Tour oder Ereignisliste schließen, dann die Auswahl
       const s = useSim.getState();
-      if (s.eventsOpen) s.setEventsOpen(false);
+      if (s.tourStop !== null) s.endTour();
+      else if (s.eventsOpen) s.setEventsOpen(false);
       else s.select(null);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -109,6 +117,7 @@ export default function App() {
             <PlanetList
               planets={LISTED}
               beyond={features}
+              star={sunInfo}
               selectedId={selectedId}
               onSelect={select}
             />
@@ -118,8 +127,10 @@ export default function App() {
           </div>
         </div>
 
-        {/* Die Ereignisliste nimmt den Platz des Infofelds ein, solange sie offen ist */}
-        {eventsOpen ? (
+        {/* Tour und Ereignisliste nehmen den Platz des Infofelds ein */}
+        {tourStop !== null ? (
+          <TourPanel index={tourStop} />
+        ) : eventsOpen ? (
           <EventsPanel />
         ) : (
           selected && <InfoPanel body={selected} onClose={() => select(null)} />
@@ -147,6 +158,10 @@ export default function App() {
           {' · Ceres, Vesta: '}
           <a href={DAWN_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
             NASA/Dawn
+          </a>
+          {' · Klänge: '}
+          <a href={SOUND_CREDIT.url} className="underline hover:text-gray-300">
+            {SOUND_CREDIT.name}
           </a>
         </p>
       </main>

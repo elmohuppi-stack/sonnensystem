@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { TOUR } from './data/tour';
 import type { ScaleMode } from './scene/layout';
 import { clampUt, DEFAULT_RATE, utFromMs } from './sim/clock';
 import type { SkyEvent } from './sim/events';
@@ -31,6 +32,14 @@ interface SimState {
   /** Gewähltes Ereignis; die Szene zeigt dazu Sichtlinien von der Erde. */
   activeEvent: SkyEvent | null;
   beam: LightBeam | null;
+  /** Station der geführten Tour, `null` ohne Tour. */
+  tourStop: number | null;
+  /** Läuft die Tour von selbst weiter? */
+  tourAuto: boolean;
+  /** Ton an: Hintergrundklang und Klang des gewählten Körpers. */
+  soundOn: boolean;
+  /** Körper, dessen Klang gerade spielt. */
+  playingClip: string | null;
   togglePlaying: () => void;
   pause: () => void;
   setRate: (rate: number) => void;
@@ -47,6 +56,28 @@ interface SimState {
   startBeam: (targetId: string) => void;
   setBeamSpeed: (speed: number) => void;
   stopBeam: () => void;
+  startTour: () => void;
+  /** Zur Station `index`; jenseits der letzten endet die Tour in der Übersicht. */
+  setTourStop: (index: number) => void;
+  /** Tour beenden; der Körper der Station bleibt gewählt. */
+  endTour: () => void;
+  setTourAuto: (auto: boolean) => void;
+  toggleSound: () => void;
+  setPlayingClip: (id: string | null) => void;
+}
+
+const SOUND_KEY = 'sonnensystem:ton';
+
+/** Zeitfaktor während der Tour höchstens, in Tagen pro Sekunde. */
+const TOUR_MAX_RATE = 1;
+
+function storedSound(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SOUND_KEY) === 'an';
+  } catch {
+    return false;
+  }
 }
 
 export const useSim = create<SimState>()((set) => ({
@@ -62,19 +93,32 @@ export const useSim = create<SimState>()((set) => ({
   eventsOpen: false,
   activeEvent: null,
   beam: null,
+  tourStop: null,
+  tourAuto: true,
+  soundOn: storedSound(),
+  playingClip: null,
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   pause: () => set({ playing: false }),
   setRate: (rate) => set({ rate }),
   toggleReverse: () => set((s) => ({ reverse: !s.reverse })),
   setScaleMode: (scaleMode) => set({ scaleMode }),
-  select: (selectedId) => set({ selectedId }),
+  // Wer während der Tour selbst etwas wählt, verlässt sie
+  select: (selectedId) =>
+    set((s) => ({
+      selectedId,
+      tourStop: s.tourStop !== null && TOUR[s.tourStop]?.id === selectedId ? s.tourStop : null,
+    })),
   hover: (hoveredId) => set({ hoveredId }),
   setQuality: (quality) => set({ quality }),
   toggleTrueSpin: () => set((s) => ({ trueSpin: !s.trueSpin })),
   refocus: () => set((s) => ({ focusRequest: s.focusRequest + 1 })),
   // Mit der Liste verschwinden auch die Sichtlinien
   setEventsOpen: (eventsOpen) =>
-    set((s) => ({ eventsOpen, activeEvent: eventsOpen ? s.activeEvent : null })),
+    set((s) => ({
+      eventsOpen,
+      activeEvent: eventsOpen ? s.activeEvent : null,
+      tourStop: eventsOpen ? null : s.tourStop,
+    })),
   setActiveEvent: (activeEvent) => set({ activeEvent }),
   startBeam: (targetId) => {
     beamClock.elapsed = 0;
@@ -84,6 +128,34 @@ export const useSim = create<SimState>()((set) => ({
   },
   setBeamSpeed: (speed) => set((s) => ({ beam: s.beam && { ...s.beam, speed } })),
   stopBeam: () => set({ beam: null }),
+  // Höchstens ein Tag pro Sekunde: Sonst rast jeder Planet während seiner Station
+  // ein gutes Stück um die Sonne
+  startTour: () => {
+    useSim.getState().setTourStop(0);
+    set((s) => ({ tourAuto: true, rate: Math.min(s.rate, TOUR_MAX_RATE) }));
+  },
+  setTourStop: (index) => {
+    const stop = TOUR[index];
+    if (!stop) {
+      set({ tourStop: null, selectedId: null });
+      return;
+    }
+    set({ tourStop: index, selectedId: stop.id, eventsOpen: false, activeEvent: null });
+  },
+  endTour: () => set({ tourStop: null }),
+  setTourAuto: (tourAuto) => set({ tourAuto }),
+  toggleSound: () =>
+    set((s) => {
+      try {
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(SOUND_KEY, s.soundOn ? 'aus' : 'an');
+        }
+      } catch {
+        // Ohne Speicher gilt die Wahl nur bis zum Neuladen
+      }
+      return { soundOn: !s.soundOn };
+    }),
+  setPlayingClip: (playingClip) => set({ playingClip }),
 }));
 
 /**

@@ -20,6 +20,12 @@ import { world } from './world';
 /** Unterhalb dieser Breite liegt das Infofeld unten (Tailwind `md`). */
 const PANEL_AT_BOTTOM_BELOW_PX = 768;
 const SUN: Vec3 = { x: 0, y: 0, z: 0 };
+/** Während der Tour kreist die Kamera so langsam um den Körper: einmal in gut zwei Minuten. */
+const TOUR_SPIN_RAD_PER_S = 0.05;
+/** So lange nach dem letzten eigenen Drehen oder Zoomen bleibt die Kamera stehen. */
+const TOUR_SPIN_PAUSE_MS = 5000;
+const REDUCED_MOTION =
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Kamera: Übersicht schräg von oben, nach einer Auswahl ein Anflug zum Körper, der
@@ -34,6 +40,8 @@ export function CameraRig() {
   const controls = useRef<CameraControls>(null);
   const selectedId = useSim((s) => s.selectedId);
   const focusRequest = useSim((s) => s.focusRequest);
+  const touring = useSim((s) => s.tourStop !== null);
+  const userAt = useRef(Number.NEGATIVE_INFINITY);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
@@ -98,12 +106,26 @@ export function CameraRig() {
     }
   }, [selected, feature, focusRequest, aspect, panelAtBottom, camera.fov, flight, target]);
 
+  // Eigenes Drehen oder Zoomen merken: Dann hält das Kreisen der Tour kurz an
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    const onControl = () => {
+      userAt.current = performance.now();
+    };
+    c.addEventListener('control', onControl);
+    return () => c.removeEventListener('control', onControl);
+  }, []);
+
   // Priorität −1,5: nach der Uhr (−2), aber vor dem Update von CameraControls (−1). Sonst
   // hinge die Kamera einen Frame hinterher, und schnelle Planeten liefen aus dem Bild.
-  useFrame(() => {
+  useFrame((_, delta) => {
     const c = controls.current;
     if (!c) return;
     const level = world.level;
+    if (touring && !REDUCED_MOTION && performance.now() - userAt.current > TOUR_SPIN_PAUSE_MS) {
+      void c.rotate(Math.min(delta, 0.1) * TOUR_SPIN_RAD_PER_S, 0, false);
+    }
     const frame = selectedId ? world.bodies.get(selectedId) : undefined;
     // Sonden haben keine Größe; man kommt bis auf den Punkt heran
     c.minDistance =

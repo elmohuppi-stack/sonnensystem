@@ -15,6 +15,20 @@
   animation: fade-in 0.3s ease-out;
 }
 
+/* Restzeit einer Tourstation; die Dauer setzt TourPanel */
+@keyframes tour-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.tour-progress {
+  animation: tour-progress linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in {
     animation: none;
