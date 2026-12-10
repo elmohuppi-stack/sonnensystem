@@ -4,7 +4,8 @@
  */
 import { type HelioBody, planets } from '../data/bodies';
 import { type Moon, moons } from '../data/moons';
-import { smallBodies } from '../data/smallBodies';
+import { type Feature, features } from '../data/outer';
+import { smallBodies, smallBodyById } from '../data/smallBodies';
 
 export interface SearchEntry {
   id: string;
@@ -20,6 +21,8 @@ export interface SearchEntry {
 const ALIASES: Record<string, readonly string[]> = {
   moon: ['Erdmond', 'Luna'],
   halley: ['Halleyscher Komet', 'Komet Halley'],
+  heliosphere: ['Heliopause', 'Termination Shock', 'Sonnenwind'],
+  oort: ['Oortwolke', 'Oort'],
 };
 
 const KIND_HINT: Record<HelioBody['kind'], string> = {
@@ -40,12 +43,14 @@ export function normalize(text: string): string {
 }
 
 function moonHint(moon: Moon): string {
-  const parent = planets.find((p) => p.id === moon.parentId);
+  const parent = planets.find((p) => p.id === moon.parentId) ?? smallBodyById.get(moon.parentId);
   if (!parent) return 'Mond';
-  return parent.id === 'earth' ? 'Mond der Erde' : `Mond des ${parent.name}`;
+  return parent.id === 'earth' || parent.id === 'eris'
+    ? `Mond der ${parent.name}`
+    : `Mond des ${parent.name}`;
 }
 
-function entry(body: HelioBody | Moon, hint: string): SearchEntry {
+function entry(body: HelioBody | Moon | Feature, hint: string): SearchEntry {
   return {
     id: body.id,
     name: body.name,
@@ -60,6 +65,7 @@ export const SEARCH_ENTRIES: readonly SearchEntry[] = [
   ...planets.map((p) => entry(p, KIND_HINT[p.kind])),
   ...smallBodies.map((b) => entry(b, KIND_HINT[b.kind])),
   ...moons.map((m) => entry(m, moonHint(m))),
+  ...features.map((f) => entry(f, f.hint)),
 ];
 
 /** Höchstens ein Buchstabe falsch, zu viel, zu wenig oder mit dem Nachbarn vertauscht? */

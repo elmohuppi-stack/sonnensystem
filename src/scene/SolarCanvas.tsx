@@ -3,16 +3,20 @@ import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
 import { planets } from '../data/bodies';
 import { moons } from '../data/moons';
+import { probes } from '../data/outer';
 import { smallBodies } from '../data/smallBodies';
 import { useSim } from '../store';
 import { Belts } from './Belts';
 import { CameraRig } from './CameraRig';
 import { CometTail } from './CometTail';
 import { Effects } from './Effects';
+import { Heliosphere } from './Heliosphere';
 import { Moon } from './Moon';
 import { MoonOrbit } from './MoonOrbit';
+import { OortCloud } from './OortCloud';
 import { Orbit } from './Orbit';
 import { Planet } from './Planet';
+import { Probe } from './Probe';
 import { SimClock } from './SimClock';
 import { Starfield } from './Starfield';
 import { Sun } from './Sun';
@@ -26,10 +30,10 @@ export function SolarCanvas() {
     <Canvas
       dpr={quality === 'high' ? [1, 2] : 1}
       // Bei echten Größen geht die Kamera bis auf Millionstel Einheiten an Phobos heran,
-      // die Übersicht reicht aber über 1000 Einheiten. Ein logarithmischer Tiefenpuffer
-      // hält Vorder- und Hintergrund trotzdem auseinander.
+      // die Oortsche Wolke reicht aber eine Million Einheiten weit. Ein logarithmischer
+      // Tiefenpuffer hält Vorder- und Hintergrund trotzdem auseinander.
       gl={{ logarithmicDepthBuffer: true }}
-      camera={{ fov: 45, near: 1e-7, far: 1e5, position: [0, 70, 50] }}
+      camera={{ fov: 45, near: 1e-7, far: 1e7, position: [0, 70, 50] }}
       onPointerMissed={() => select(null)}
       fallback={<WebGLFallback />}
     >
@@ -68,6 +72,11 @@ export function SolarCanvas() {
       {moons.map((moon) => (
         <MoonOrbit key={moon.id} moon={moon} />
       ))}
+      {probes.map((probe) => (
+        <Probe key={probe.id} probe={probe} />
+      ))}
+      <Heliosphere />
+      <OortCloud />
       <CameraRig />
       <Effects />
     </Canvas>

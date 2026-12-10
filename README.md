@@ -4,9 +4,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
 > **Stand:** Echte Positionen zu jedem Datum zwischen 1600 und 2400, drei
 > Maßstäbe, Pluto, 22 Monde, Asteroiden- und Kuipergürtel mit Ceres, Vesta,
-> Eris, Haumea und Makemake, Komet Halley mit Schweif, eine Suche und ein
-> Schalter für die echte Eigendrehung (Phase 3d, erster Teil). Wie es
-> weitergeht, steht in [PLAN.md](PLAN.md).
+> Eris, Haumea und Makemake, Komet Halley mit Schweif, eine Suche, ein
+> Schalter für die echte Eigendrehung, die Heliosphäre mit Voyager 1 und 2 und
+> die Oortsche Wolke (Phase 3d). Wie es weitergeht, steht in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
@@ -30,6 +30,11 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   Ionenschweif genau von der Sonne weg, der weißliche Staubschweif gebogen.
   „Hinspringen“ im Infofeld springt kurz vor die nächste Sonnennähe (28.07.2061)
   und zeigt den Kometen von der Seite.
+- **Weiter draußen:** Die Heliosphäre, die Blase des Sonnenwinds, mit
+  Heliopause und Termination Shock; Voyager 1 und 2 auf ihren echten Bahnen seit
+  1977, mit Entfernung, Lichtlaufzeit und Tempo zum angezeigten Datum; die
+  Oortsche Wolke bis 100.000 AE, deutlich als vermutet gekennzeichnet. Ein
+  Klick in der Liste fliegt hinaus, das Mausrad zoomt bis zur ganzen Wolke.
 - **Suche:** „/“ oder ein Tipp ins Suchfeld, dann zum Beispiel „Ganymed“.
   Deutsche und englische Namen, ohne Umlaute und mit einem Tippfehler; Enter
   fliegt hin.
@@ -115,6 +120,8 @@ src/
   data/moons.ts       Daten der Monde
   data/smallBodies.ts Ceres, Vesta, Eris, Haumea, Makemake, Halley mit angepassten Bahnen
   data/halleyOrbit.ts Halleys Bahn je Umlauf (erzeugt von scripts/fit-halley.py)
+  data/outer.ts       Heliosphäre, Oortsche Wolke, Voyager 1 und 2: Texte und Maße
+  data/voyagerPath.ts Bahnen der Voyagers (erzeugt von scripts/fetch-voyager.py)
   sim/                Rechenkern ohne React und Three.js
     clock.ts            Datum (Tage seit J2000), Tempo, erlaubter Zeitraum
     ephemeris.ts        Positionen, Bahnen und Ausrichtung aus astronomy-engine,
@@ -123,6 +130,8 @@ src/
                         (erzeugt von scripts/fit-moon-ellipses.py)
     kepler.ts           Positionen aus Bahnelementen (Zweikörperproblem), auch je Umlauf
     comet.ts            Länge und Richtung der Kometenschweife
+    probe.ts            Ort und Tempo der Raumsonden
+    heliosphere.ts      Form von Heliopause und Termination Shock
     belt.ts             Liest die Gürteldaten und rechnet wie der Shader
     rotation.ts         Eigendrehung für die Anzeige
     fixtures/           Referenzwerte von JPL Horizons für die Tests
@@ -134,6 +143,11 @@ src/
     Belts.tsx           Gürtel als Punkte, Positionen im Vertex-Shader
     CometTail.tsx       Koma und Schweife als Teilchen im Shader
     cometView.ts        Schweif in Szeneneinheiten, für Schweif und Kamera
+    scaleGlsl.ts        Maßstab als GLSL, für Gürtel, Heliosphäre und Wolke
+    Heliosphere.tsx     Heliopause und Termination Shock als leuchtende Hüllen
+    OortCloud.tsx       Oortsche Wolke als Punkte
+    Probe.tsx           Raumsonde mit ihrem Weg seit dem Start
+    outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke und Sonden
     …                   Sonne, Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Suche, Ladeanzeige
     bodySearch.ts       Trefferlogik der Suche
@@ -150,6 +164,7 @@ scripts/
   fetch-small-body-vectors.py Referenzwerte für Ceres und Co. von JPL Horizons holen
   fit-small-bodies.py         Bahnelemente von Ceres und Co. an Horizons anpassen
   fit-halley.py               Halleys Bahn je Umlauf an Horizons anpassen
+  fetch-voyager.py            Bahnen der Voyagers von Horizons holen und ausdünnen
 ```
 
 Vier Regeln halten den Code übersichtlich:
@@ -199,6 +214,16 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   zwischen denen im Aphel über fünf Jahre übergeblendet wird. Fehler von 1600 bis
   2400: höchstens 0,3° und 1,4 % im Abstand. Der Schweif ist vereinfacht und bei
   „Schön“ dreimal so lang wie echt.
+- Voyager 1 und 2: JPL Horizons vom Start bis 2100 (Bahnlösung von 2022),
+  danach unter der Schwerkraft der Sonne weitergerechnet.
+- Heliosphäre: Richtung des interstellaren Winds von IBEX (McComas u. a. 2015),
+  Durchgänge durch Termination Shock und Heliopause von der
+  [NASA](https://science.nasa.gov/mission/voyager/interstellar-mission/). Die Form
+  ist ein einfaches Modell, das diese vier Durchgänge trifft; wie lang der
+  Schweif ist, weiß niemand genau.
+- Oortsche Wolke: Ausdehnung nach
+  [NASA Science](https://science.nasa.gov/solar-system/oort-cloud/). Sie ist nie
+  beobachtet worden; die Punkte zeigen nur, wo sie vermutet wird.
 - Die Texturen stammen von
   [Solar System Scope](https://www.solarsystemscope.com/textures/) und stehen
   unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sie liegen

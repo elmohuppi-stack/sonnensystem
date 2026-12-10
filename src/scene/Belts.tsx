@@ -10,7 +10,7 @@ import {
 } from '../sim/belt';
 import { GAUSS_K } from '../sim/kepler';
 import { simTime } from '../store';
-import { KNOTS, SCENE_UNITS_PER_AU } from './layout';
+import { SCALE_GLSL, scaleUniforms } from './scaleGlsl';
 import { world } from './world';
 
 const JD_J2000 = 2451545.0;
@@ -27,11 +27,8 @@ const vertexShader = /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_vertex>
 
-  const int KNOT_COUNT = ${KNOTS.length};
-  uniform float uKnotAu[KNOT_COUNT];
-  uniform float uKnotScene[KNOT_COUNT];
+  ${SCALE_GLSL}
   uniform float uDays;
-  uniform float uLevel;
   uniform vec3 uOrigin;
   uniform float uPointSize;
   uniform vec3 uColors[3];
@@ -40,17 +37,6 @@ const vertexShader = /* glsl */ `
   attribute vec4 aAngles;
   attribute float aGroup;
   varying vec3 vColor;
-
-  float schoenDistance(float au) {
-    for (int k = 1; k < KNOT_COUNT; k++) {
-      if (au <= uKnotAu[k] || k == KNOT_COUNT - 1) {
-        float a0 = uKnotAu[k - 1];
-        float d0 = uKnotScene[k - 1];
-        return d0 + (au - a0) * (uKnotScene[k] - d0) / (uKnotAu[k] - a0);
-      }
-    }
-    return 0.0;
-  }
 
   void main() {
     float a = position.x;
@@ -75,8 +61,7 @@ const vertexShader = /* glsl */ `
     // Ekliptik → Szene, dann der Maßstab: nur der Abstand zur Sonne ändert sich
     vec3 scene = vec3(ecl.x, ecl.z, -ecl.y);
     float r = length(ecl);
-    float real = r * ${SCENE_UNITS_PER_AU.toFixed(1)};
-    float d = uLevel >= 1.0 ? real : mix(schoenDistance(r), real, max(uLevel, 0.0));
+    float d = sceneDistance(r);
     vec3 p = scene * (d / r) - uOrigin;
 
     vColor = uColors[int(aGroup)];
@@ -147,10 +132,8 @@ export function Belts() {
         transparent: true,
         depthWrite: false,
         uniforms: {
-          uKnotAu: { value: KNOTS.map(([au]) => au) },
-          uKnotScene: { value: KNOTS.map(([, d]) => d) },
+          ...scaleUniforms(),
           uDays: { value: 0 },
-          uLevel: { value: 0 },
           uOrigin: { value: new Vector3() },
           uPointSize: { value: POINT_PX },
           uColors: { value: GROUP_COLORS.map((c) => new Color(c)) },

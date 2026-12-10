@@ -10,8 +10,10 @@
  */
 import { planets } from '../data/bodies';
 import { moons } from '../data/moons';
+import { probes } from '../data/outer';
 import { smallBodies } from '../data/smallBodies';
 import { helioEcliptic, moonOffsetEcliptic, type Vec3 } from '../sim/ephemeris';
+import { probeState } from '../sim/probe';
 import {
   moonExtent,
   moonRadius,
@@ -66,6 +68,8 @@ export const world = {
           { au: zero(), pos: zero(), radius: moonRadius(m, 0), extent: moonExtent(m, 0) },
         ] as const,
     ),
+    // Raumsonden haben keine Größe; die Kamera rahmt sie über featureExtent ein
+    ...probes.map((p) => [p.id, { au: zero(), pos: zero(), radius: 0, extent: 0 }] as const),
   ]),
 };
 
@@ -98,6 +102,17 @@ export function updateWorld(ut: number, mode: ScaleMode, nowMs: number) {
     frame.pos.z += parent.pos.z;
     frame.radius = moonRadius(moon, level);
     frame.extent = moonExtent(moon, level);
+  }
+  for (const probe of probes) {
+    const frame = world.bodies.get(probe.id);
+    if (!frame) continue;
+    // Vor dem Start an der Sonne; Probe.tsx blendet die Sonde dann aus
+    if (!probeState(probe.id, ut, frame.au)) {
+      frame.au.x = 0;
+      frame.au.y = 0;
+      frame.au.z = 0;
+    }
+    scenePosition(level, frame.au, frame.pos);
   }
 }
 

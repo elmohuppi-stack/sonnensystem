@@ -8,28 +8,50 @@ import {
   TEXTURE_CREDIT,
 } from '../data/bodies';
 import { MOON_DATA_SOURCE, type Moon } from '../data/moons';
+import type { Feature } from '../data/outer';
 import { type CometInfo, SBDB_SOURCE, smallBodyById } from '../data/smallBodies';
 import { DAYS_PER_YEAR, msFromUt } from '../sim/clock';
+import { probeState } from '../sim/probe';
 import { jumpTo, simTime, useSim } from '../store';
 import { lightenColor } from './color';
 import {
+  formatAu,
   formatDate,
   formatKm,
+  formatLightTime,
   formatMioKm,
   formatOrbitalPeriod,
   formatRotationPeriod,
+  formatSpeed,
   formatTemperature,
 } from './format';
 
 interface InfoPanelProps {
-  body: HelioBody | Moon;
+  body: HelioBody | Moon | Feature;
   onClose: () => void;
+}
+
+function isFeature(body: HelioBody | Moon | Feature): body is Feature {
+  return body.kind === 'region' || body.kind === 'probe';
+}
+
+/** Zeile unter dem Namen: „Zwergplanet“, „Mond des Jupiter“, „Raumsonde“ … */
+function kindLabel(body: HelioBody | Moon | Feature, parent: HelioBody | undefined) {
+  if (isFeature(body)) return body.hint;
+  if (parent) return `Mond ${genitive(parent)}`;
+  if (body.kind === 'dwarf') return 'Zwergplanet';
+  if (body.kind === 'asteroid') return 'Asteroid';
+  if (body.kind === 'comet') return 'Komet';
+  return undefined;
 }
 
 export function InfoPanel({ body, onClose }: InfoPanelProps) {
   const titleId = `info-${body.id}`;
   const { color } = body.display;
   const parent = body.kind === 'moon' ? parentOf(body) : undefined;
+  const label = kindLabel(body, parent);
+  const showEnglish = body.nameEn !== body.name;
+  const texture = isFeature(body) ? undefined : body.display;
 
   return (
     <aside
@@ -49,11 +71,9 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
               {body.name}
             </h2>
             <p className="text-xs text-gray-400">
-              {body.kind === 'dwarf' && 'Zwergplanet · '}
-              {body.kind === 'asteroid' && 'Asteroid · '}
-              {body.kind === 'comet' && 'Komet · '}
-              {parent && `Mond ${genitive(parent)} · `}
-              <span lang="en">{body.nameEn}</span>
+              {label}
+              {label && showEnglish && ' · '}
+              {showEnglish && <span lang="en">{body.nameEn}</span>}
             </p>
           </div>
         </div>
@@ -72,7 +92,9 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
         {body.description}
       </p>
 
-      {body.kind === 'moon' ? (
+      {isFeature(body) ? (
+        <FeatureFacts feature={body} />
+      ) : body.kind === 'moon' ? (
         <MoonFacts moon={body} parent={parent} />
       ) : body.kind === 'comet' ? (
         <CometFacts comet={body} />
@@ -81,11 +103,11 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
       )}
 
       <p className="mt-3 text-[11px] text-gray-500 sm:mt-4">
-        Quelle: <CreditLink credit={sourceOf(body)} />
-        {body.display.texture && (
+        Quelle: <CreditLink credit={isFeature(body) ? body.source : sourceOf(body)} />
+        {texture?.texture && (
           <>
             {' · Textur: '}
-            <CreditLink credit={body.display.textureCredit ?? TEXTURE_CREDIT} />
+            <CreditLink credit={texture.textureCredit ?? TEXTURE_CREDIT} />
           </>
         )}
       </p>
@@ -263,6 +285,62 @@ function MoonFacts({ moon, parent }: { moon: Moon; parent: HelioBody | undefined
         label="Entdeckt"
         value={moon.discovery ? `${moon.discovery.year}, ${moon.discovery.by}` : 'seit jeher'}
       />
+    </dl>
+  );
+}
+
+interface ProbeNow {
+  au: number;
+  kmPerSecond: number;
+}
+
+function probeNow(id: string): ProbeNow | undefined {
+  const p = { x: 0, y: 0, z: 0 };
+  const v = { x: 0, y: 0, z: 0 };
+  if (!probeState(id, simTime.ut, p, v)) return undefined;
+  return {
+    au: Math.hypot(p.x, p.y, p.z),
+    kmPerSecond: (Math.hypot(v.x, v.y, v.z) * AU_KM) / 86_400,
+  };
+}
+
+/** Abstand und Tempo einer Sonde zum angezeigten Datum, zweimal pro Sekunde neu. */
+function useProbeNow(id: string): ProbeNow | undefined {
+  const [now, setNow] = useState(() => probeNow(id));
+  useEffect(() => {
+    const update = () => setNow(probeNow(id));
+    update();
+    const timer = setInterval(update, 500);
+    return () => clearInterval(timer);
+  }, [id]);
+  return now;
+}
+
+function ProbeRows({ id }: { id: string }) {
+  const now = useProbeNow(id);
+  if (!now) return <InfoRow wide icon="🚀" label="Zu diesem Datum" value="noch nicht gestartet" />;
+  return (
+    <>
+      <InfoRow icon="☀️" label="Entfernung zur Sonne" value={formatAu(now.au)} />
+      <InfoRow icon="💡" label="Licht von der Sonne" value={formatLightTime(now.au)} />
+      <InfoRow icon="💨" label="Geschwindigkeit" value={formatSpeed(now.kmPerSecond)} />
+    </>
+  );
+}
+
+function FeatureFacts({ feature }: { feature: Feature }) {
+  return (
+    <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2">
+      {feature.kind === 'probe' && <ProbeRows id={feature.id} />}
+      {feature.facts.map((fact) => (
+        <InfoRow
+          key={fact.label}
+          icon={fact.icon}
+          label={fact.label}
+          value={fact.value}
+          wide={fact.wide}
+        />
+      ))}
     </dl>
   );
 }

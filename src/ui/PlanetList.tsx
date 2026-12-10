@@ -1,5 +1,6 @@
 import type { HelioBody } from '../data/bodies';
-import { type Moon, moons } from '../data/moons';
+import { moons } from '../data/moons';
+import type { Feature } from '../data/outer';
 
 const HINT: Record<HelioBody['kind'], string | undefined> = {
   planet: undefined,
@@ -11,6 +12,8 @@ const HINT: Record<HelioBody['kind'], string | undefined> = {
 interface PlanetListProps {
   /** Nach Sonnenabstand sortiert. */
   planets: readonly HelioBody[];
+  /** Heliosphäre, Sonden, Oortsche Wolke: am Ende, abgesetzt. */
+  beyond: readonly Feature[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -20,7 +23,7 @@ interface PlanetListProps {
  * Die Monde eines Planeten erscheinen darunter, sobald er oder einer seiner Monde
  * ausgewählt ist.
  */
-export function PlanetList({ planets, selectedId, onSelect }: PlanetListProps) {
+export function PlanetList({ planets, beyond, selectedId, onSelect }: PlanetListProps) {
   const openParent = moons.find((m) => m.id === selectedId)?.parentId ?? selectedId;
 
   return (
@@ -59,6 +62,22 @@ export function PlanetList({ planets, selectedId, onSelect }: PlanetListProps) {
             </li>
           );
         })}
+        <li
+          aria-hidden="true"
+          className="hidden px-1 pt-3 pb-1 text-xs tracking-wider text-gray-400 uppercase md:block"
+        >
+          Weiter draußen
+        </li>
+        {beyond.map((feature) => (
+          <li key={feature.id} className="flex shrink-0">
+            <BodyButton
+              body={feature}
+              selected={feature.id === selectedId}
+              onSelect={onSelect}
+              hint={feature.hint}
+            />
+          </li>
+        ))}
       </ul>
     </nav>
   );
@@ -71,7 +90,7 @@ function BodyButton({
   hint,
   small = false,
 }: {
-  body: HelioBody | Moon;
+  body: { id: string; name: string; display: { color: string } };
   selected: boolean;
   onSelect: (id: string) => void;
   hint?: string;

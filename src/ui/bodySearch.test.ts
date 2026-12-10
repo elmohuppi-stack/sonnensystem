@@ -21,8 +21,10 @@ describe('Suche', () => {
     expect(ids('Erdmond')[0]).toBe('moon');
   });
 
-  it('nennt den Planeten eines Monds', () => {
+  it('nennt den Planeten oder Zwergplaneten eines Monds', () => {
     expect(searchBodies('Titan')[0]?.hint).toBe('Mond des Saturn');
+    expect(searchBodies('Charon')[0]?.hint).toBe('Mond des Pluto');
+    expect(searchBodies('Dysnomia')[0]?.hint).toBe('Mond der Eris');
     expect(searchBodies('Mond')[0]?.hint).toBe('Mond der Erde');
     expect(searchBodies('Halley')[0]?.hint).toBe('Komet');
   });
@@ -40,6 +42,14 @@ describe('Suche', () => {
     expect(ids('Satrun')[0]).toBe('saturn');
     expect(ids('Nepun')[0]).toBe('neptune');
     expect(ids('Eri')).toEqual(['eris']);
+  });
+
+  it('findet Sonden und Bereiche jenseits der Planeten', () => {
+    expect(ids('voyager')).toEqual(['voyager1', 'voyager2']);
+    expect(searchBodies('Voyager 2')[0]?.hint).toBe('Raumsonde');
+    expect(ids('Heliopause')[0]).toBe('heliosphere');
+    expect(ids('Oortsche Wolke')[0]).toBe('oort');
+    expect(ids('oort cloud')[0]).toBe('oort');
   });
 
   it('liefert nichts für leere Eingaben oder Unbekanntes', () => {

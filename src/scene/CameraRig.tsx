@@ -2,6 +2,7 @@ import { CameraControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type PerspectiveCamera, Vector3 } from 'three';
+import { featureById } from '../data/outer';
 import type { Vec3 } from '../sim/ephemeris';
 import { simTime, useSim } from '../store';
 import {
@@ -13,6 +14,7 @@ import {
 } from './camera';
 import { ionTailScene } from './cometView';
 import { bodyExtent, findBody, systemRadius } from './layout';
+import { featureExtent, outermostRadius } from './outerLayout';
 import { world } from './world';
 
 /** Unterhalb dieser Breite liegt das Infofeld unten (Tailwind `md`). */
@@ -44,6 +46,7 @@ export function CameraRig() {
   const aspect = width / height;
   const panelAtBottom = width < PANEL_AT_BOTTOM_BELOW_PX;
   const selected = selectedId ? findBody(selectedId) : undefined;
+  const feature = selectedId ? featureById.get(selectedId) : undefined;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: focusRequest löst das Neuausrichten aus, ohne gelesen zu werden
   useEffect(() => {
@@ -76,11 +79,23 @@ export function CameraRig() {
         void c.dollyTo(distance, true);
         void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
       }
+    } else if (feature) {
+      const distance = focusDistance(featureExtent(feature, world.level), camera.fov, aspect);
+      const pos = world.bodies.get(feature.id)?.pos;
+      if (feature.kind === 'probe' && pos) {
+        // Quer zur Linie von der Sonne: So sieht man, ob die Sonde schon draußen ist
+        const { x, y, z } = probeView(pos);
+        void c.setLookAt(x * distance, y * distance, z * distance, 0, 0, 0, true);
+      } else {
+        // Heliosphäre oder Oortsche Wolke: von weit draußen, die Sonne in der Mitte
+        void c.dollyTo(distance, true);
+      }
+      void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, true);
     } else {
       void c.dollyTo(overviewDistance(systemRadius(world.level), camera.fov, aspect), true);
       void c.setFocalOffset(0, 0, 0, true);
     }
-  }, [selected, focusRequest, aspect, panelAtBottom, camera.fov, flight, target]);
+  }, [selected, feature, focusRequest, aspect, panelAtBottom, camera.fov, flight, target]);
 
   // Priorität −1,5: nach der Uhr (−2), aber vor dem Update von CameraControls (−1). Sonst
   // hinge die Kamera einen Frame hinterher, und schnelle Planeten liefen aus dem Bild.
@@ -88,19 +103,29 @@ export function CameraRig() {
     const c = controls.current;
     if (!c) return;
     const level = world.level;
-    const frame = selected ? world.bodies.get(selected.id) : undefined;
-    c.minDistance = frame ? frame.extent * 1.5 : world.sunRadius * 1.5;
-    c.maxDistance = overviewDistance(systemRadius(level), camera.fov, aspect) * 4;
+    const frame = selectedId ? world.bodies.get(selectedId) : undefined;
+    // Sonden haben keine Größe; man kommt bis auf den Punkt heran
+    c.minDistance =
+      feature?.kind === 'probe' ? 0.01 : frame ? frame.extent * 1.5 : world.sunRadius * 1.5;
+    // Herauszoomen bis zur ganzen Oortschen Wolke
+    c.maxDistance = Math.max(
+      overviewDistance(systemRadius(level), camera.fov, aspect) * 4,
+      overviewDistance(outermostRadius(level), camera.fov, aspect) * 1.5,
+    );
 
     // Maßstabswechsel: Abstand im selben Verhältnis mitnehmen, wie der Körper oder das
     // System wächst oder schrumpft. So bleibt der eigene Zoom erhalten.
     if (level !== flight.level) {
       const ratio = selected
         ? bodyExtent(selected, level) / bodyExtent(selected, flight.level)
-        : systemRadius(level) / systemRadius(flight.level);
+        : feature
+          ? featureExtent(feature, level) / featureExtent(feature, flight.level)
+          : systemRadius(level) / systemRadius(flight.level);
       const distance = c.distance * ratio;
       void c.dollyTo(distance, false);
-      if (selected) void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, false);
+      if (selected || feature) {
+        void c.setFocalOffset(0, focalOffsetY(distance, panelAtBottom), 0, false);
+      }
       flight.level = level;
     }
 
@@ -112,6 +137,30 @@ export function CameraRig() {
   }, -1.5);
 
   return <CameraControls ref={controls} makeDefault smoothTime={0.35} />;
+}
+
+/**
+ * Blickrichtung (vom Ziel zur Kamera) bei einer Sonde: senkrecht zur Linie von der
+ * Sonne, möglichst von oben, und ein wenig von außen, mit der Heliosphäre dahinter.
+ */
+function probeView(pos: Vec3): Vec3 {
+  const r = Math.hypot(pos.x, pos.y, pos.z);
+  if (r === 0) return { x: 0, y: 1, z: 0 };
+  const rx = pos.x / r;
+  const ry = pos.y / r;
+  const rz = pos.z / r;
+  // „Oben“ ohne den Anteil entlang der Linie
+  let vx = -ry * rx;
+  let vy = 1 - ry * ry;
+  let vz = -ry * rz;
+  if (Math.hypot(vx, vy, vz) < 1e-6) {
+    vx = 1;
+    vy = 0;
+    vz = 0;
+  }
+  const v = { x: vx + 0.3 * rx, y: vy + 0.3 * ry, z: vz + 0.3 * rz };
+  const l = Math.hypot(v.x, v.y, v.z);
+  return { x: v.x / l, y: v.y / l, z: v.z / l };
 }
 
 /**

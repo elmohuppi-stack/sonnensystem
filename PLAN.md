@@ -459,7 +459,7 @@ In drei Schritten, jeder für sich lieferbar.
 
 - [x] Eigendrehung: Grenze von einer Umdrehung in 4 Sekunden anheben oder als
       Schalter „echte Drehung“ anbieten (Flimmern bei schnellem Zeitraffer)
-- [ ] Heliosphäre (Heliopause bei etwa 120 AE, Voyager 1 und 2) und Oortsche
+- [x] Heliosphäre (Heliopause bei etwa 120 AE, Voyager 1 und 2) und Oortsche
       Wolke (2.000 bis über 100.000 AE); braucht eine eigene Außenansicht
 - [ ] Planet Neun, deutlich als hypothetisch gekennzeichnet: Band der möglichen
       Bahnen statt eines Punkts
@@ -501,6 +501,45 @@ In drei Schritten, jeder für sich lieferbar.
   Uranusmonde und Dysnomia sind einfarbig. Monde haben jetzt 48 × 24 statt
   32 × 16 Segmente, aus der Nähe war der Rand sonst kantig.
 - **Datenmenge:** JS 1,48 MB (421 KB gzip), Texturen 6,4 MB (+0,8 MB).
+
+**Ergebnis und Abweichungen (Heliosphäre, Voyager, Oortsche Wolke)**
+
+- **Außenansicht über die Liste:** Unter „Weiter draußen“ stehen Heliosphäre,
+  Voyager 1, Voyager 2 und die Oortsche Wolke, auch in der Suche („Heliopause“,
+  „Oort“, „Voyager“). Ein Klick fliegt hinaus. Ein eigener Datentyp `Feature`
+  (`src/data/outer.ts`) trägt Text, Kacheln und Quelle; Infofeld, Liste, Suche
+  und Kamera kennen ihn neben den Himmelskörpern. Mit dem Mausrad lässt sich
+  jetzt bis zur ganzen Oortschen Wolke herauszoomen; die Kamera sieht dafür bis
+  10⁷ statt 10⁵ Einheiten weit.
+- **Heliosphäre** (`src/sim/heliosphere.ts`, `src/scene/Heliosphere.tsx`):
+  Heliopause (blau) und Termination Shock (orange) als durchscheinende Hüllen,
+  die am Rand leuchten. Die Nase zeigt gegen den interstellaren Wind
+  (Ekliptik 255,7° / 5,1°, IBEX). Die Form ist ein einfaches Modell: bis etwa
+  55° um die Nase fast eine Kugel, dahinter ein Schweif bis zum 3-Fachen, der
+  Süden etwas näher. Es trifft die vier Durchgänge der Voyagers (94 und 84 AE,
+  121,6 und 119 AE) auf 3 AE. Die Länge des Schweifs ist offen; er wird nach
+  hinten blasser. Aus der Übersicht über die Planeten ist die Heliosphäre
+  ausgeblendet, sie erscheint beim Herauszoomen oder bei Auswahl.
+- **Voyager 1 und 2** (`scripts/fetch-voyager.py`, `src/sim/probe.ts`,
+  `src/scene/Probe.tsx`): Bahnen von JPL Horizons vom Start 1977 bis 2100,
+  danach unter der Schwerkraft der Sonne weitergerechnet bis Ende 2400. Von
+  24.000 Vektoren bleiben 83 und 100 Stützstellen, zwischen denen kubisch
+  interpoliert wird, auf 0,0001 AE genau. Gezeichnet wird der Weg seit dem
+  Start; vor dem Start fehlt die Sonde. Das Infofeld zeigt Entfernung,
+  Lichtlaufzeit und Tempo zum angezeigten Datum. Die Kamera zeigt eine Sonde
+  von der Seite; von oben sähe Voyager 1, die 35° nördlich fliegt, aus wie
+  innerhalb der Heliopause. In „Schön“ fliegen die Sonden beim Vorbeiflug durch
+  den vergrößerten Planeten.
+- **Oortsche Wolke** (`src/scene/OortCloud.tsx`): 40.000 Punkte von 2.000 bis
+  100.000 AE, innen zur Ekliptik hin abgeflacht (Hills-Wolke), außen eine Kugel.
+  Der Abstand ist logarithmisch gleichverteilt, sonst sähe man außen fast
+  nichts. Die Punkte zeigen nur, wo die Wolke vermutet wird; das sagt auch das
+  Infofeld. Sie erscheint erst, wenn die Kamera weit draußen ist.
+- **Maßstab im Shader:** `src/scene/scaleGlsl.ts` enthält `sceneDistance` als
+  GLSL für Gürtel, Heliosphäre und Wolke.
+- **Nebenbei:** Die Suche nennt Dysnomia jetzt „Mond der Eris“ statt nur „Mond“.
+- **Datenmenge:** JS 1,51 MB (435 KB gzip), keine neuen Texturen. 60 fps in
+  Headless-Chrome, auch mit Heliosphäre und Wolke im Bild.
 
 ### Phase 4 – Erlebnis
 

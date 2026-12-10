@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PLUTO_TEXTURE_CREDIT, planets, TEXTURE_CREDIT } from './data/bodies';
 import { USGS_TEXTURE_CREDIT } from './data/moons';
+import { featureById, features } from './data/outer';
 import { DAWN_TEXTURE_CREDIT, smallBodies } from './data/smallBodies';
 import { findBody, type ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
@@ -39,7 +40,7 @@ export default function App() {
   const selectedId = useSim((s) => s.selectedId);
   const scaleMode = useSim((s) => s.scaleMode);
   const { select, setScaleMode } = useSim.getState();
-  const selected = selectedId ? findBody(selectedId) : undefined;
+  const selected = selectedId ? (findBody(selectedId) ?? featureById.get(selectedId)) : undefined;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -99,7 +100,12 @@ export default function App() {
             className="order-3 min-w-0 flex-1 md:order-1 md:w-full md:flex-none"
           />
           <div className="order-1 w-full md:order-2">
-            <PlanetList planets={LISTED} selectedId={selectedId} onSelect={select} />
+            <PlanetList
+              planets={LISTED}
+              beyond={features}
+              selectedId={selectedId}
+              onSelect={select}
+            />
           </div>
           <div className="order-2 md:order-3">
             <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />

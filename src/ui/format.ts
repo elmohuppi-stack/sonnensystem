@@ -102,3 +102,23 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
 export function formatDate(date: Date): string {
   return dateFormat.format(date);
 }
+
+/** 172.64 → „172,6 AE“ */
+export function formatAu(au: number): string {
+  return `${number(au, 1, 1)} AE`;
+}
+
+/** Sekunden, die das Licht für eine AE braucht. */
+const LIGHT_SECONDS_PER_AU = 499.004784;
+
+/** Lichtlaufzeit für einen Abstand in AE: 1 → „8 Min.“, 172.6 → „23 Std. 56 Min.“ */
+export function formatLightTime(au: number): string {
+  const minutes = Math.round((au * LIGHT_SECONDS_PER_AU) / 60);
+  if (minutes < 60) return `${minutes} Min.`;
+  return `${Math.floor(minutes / 60)} Std. ${minutes % 60} Min.`;
+}
+
+/** 16.93 → „16,9 km/s“ */
+export function formatSpeed(kmPerSecond: number): string {
+  return `${number(kmPerSecond, 1, 1)} km/s`;
+}
