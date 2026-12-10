@@ -10,7 +10,10 @@
 import {
   type AxisInfo,
   Body,
+  GeoMoon,
   HelioVector,
+  JupiterMoons,
+  type JupiterMoonsInfo,
   MakeTime,
   RotateVector,
   Rotation_EQJ_ECL,
@@ -146,4 +149,177 @@ export function spinDirection(id: string): 1 | -1 {
     spinDirections.set(id, direction);
   }
   return direction;
+}
+
+/** Astronomische Einheit in km, wie in data/bodies.ts. */
+const AU_KM = 149_597_870.7;
+
+/**
+ * Titan, Triton, Phobos und Deimos fehlen in astronomy-engine. Für sie gilt eine
+ * Kreisbahn in fester Ebene, angepasst an JPL Horizons (scripts/fit-moons.py): Lage
+ * zur Epoche, Bahnnormale und Umlaufzeit. Fehler gegen Horizons: höchstens 3° zwischen
+ * 2000 und 2050, bis 12° im Jahr 1950, weil die Bahnebenen langsam präzedieren.
+ */
+interface FittedOrbit {
+  /** Einheitsvektor zum Mond zur Epoche, Ekliptik J2000. */
+  p0: readonly [number, number, number];
+  /** Bahnnormale (r × v), Ekliptik J2000. */
+  h: readonly [number, number, number];
+  periodDays: number;
+  semiMajorAxisKm: number;
+}
+
+/** Epoche der angepassten Bahnen: 10.12.2026, 0 Uhr UT, in Tagen seit J2000. */
+const FIT_EPOCH_UT = 2461384.5 - 2451545.0;
+
+const FITTED: Record<string, FittedOrbit> = {
+  phobos: {
+    p0: [0.0334334132, 0.9987573002, 0.0369602771],
+    h: [0.430933368, -0.0477725229, 0.9011183154],
+    periodDays: 0.31891006605,
+    semiMajorAxisKm: 9375,
+  },
+  deimos: {
+    p0: [0.592584997, -0.7432224683, -0.3105855501],
+    h: [0.4040318998, -0.0593165082, 0.9128196842],
+    periodDays: 1.26244082865,
+    semiMajorAxisKm: 23_457,
+  },
+  titan: {
+    p0: [-0.9608815085, 0.2732292147, -0.0453047785],
+    h: [0.0880625612, 0.456497786, 0.8853557232],
+    periodDays: 15.94532096357,
+    semiMajorAxisKm: 1_221_900,
+  },
+  triton: {
+    p0: [0.7408689252, 0.6714705804, -0.0155079105],
+    h: [-0.528203053, 0.5682217251, -0.6309719534],
+    periodDays: 5.87684326181,
+    semiMajorAxisKm: 354_800,
+  },
+};
+
+const JUPITER_MOONS = new Set(['io', 'europa', 'ganymede', 'callisto']);
+/** Die vier Monde kommen aus einem Aufruf; die letzten zwei Zeitpunkte bleiben gemerkt. */
+const jupiterCache: { ut: number; info: JupiterMoonsInfo }[] = [];
+
+function jupiterMoons(ut: number): JupiterMoonsInfo {
+  const hit = jupiterCache.find((c) => c.ut === ut);
+  if (hit) return hit.info;
+  const info = JupiterMoons(MakeTime(ut));
+  jupiterCache.unshift({ ut, info });
+  jupiterCache.length = Math.min(jupiterCache.length, 2);
+  return info;
+}
+
+function setEcliptic(v: Vec3, ut: number, out: Vec3): Vec3 {
+  const e = RotateVector(EQJ_TO_ECL, new Vector(v.x, v.y, v.z, MakeTime(ut)));
+  out.x = e.x;
+  out.y = e.y;
+  out.z = e.z;
+  return out;
+}
+
+/** Hat dieser Mond eine Bahn? */
+export function hasMoonOrbit(id: string): boolean {
+  return id === 'moon' || JUPITER_MOONS.has(id) || id in FITTED;
+}
+
+/** Position des Monds relativ zu seinem Planeten in AE, Ekliptik J2000. */
+export function moonOffsetEcliptic(id: string, ut: number, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
+  if (id === 'moon') return setEcliptic(GeoMoon(MakeTime(ut)), ut, out);
+  if (JUPITER_MOONS.has(id)) {
+    const info = jupiterMoons(ut);
+    return setEcliptic(info[id as 'io' | 'europa' | 'ganymede' | 'callisto'], ut, out);
+  }
+  const f = FITTED[id];
+  if (!f) throw new Error(`Unbekannter Mond: ${id}`);
+  const [px, py, pz] = f.p0;
+  const [hx, hy, hz] = f.h;
+  // q = h × p0 zeigt in Bahnrichtung
+  const qx = hy * pz - hz * py;
+  const qy = hz * px - hx * pz;
+  const qz = hx * py - hy * px;
+  const theta = (2 * Math.PI * (ut - FIT_EPOCH_UT)) / f.periodDays;
+  const a = f.semiMajorAxisKm / AU_KM;
+  const c = Math.cos(theta) * a;
+  const s = Math.sin(theta) * a;
+  out.x = c * px + s * qx;
+  out.y = c * py + s * qy;
+  out.z = c * pz + s * qz;
+  return out;
+}
+
+/**
+ * Ein Umlauf des Monds um `centerUt`, relativ zum Planeten: `count` Punkte als x, y, z
+ * hintereinander, in AE (Ekliptik).
+ */
+export function sampleMoonOrbit(
+  id: string,
+  periodDays: number,
+  centerUt: number,
+  count: number,
+): Float64Array<ArrayBuffer> {
+  const out = new Float64Array(count * 3);
+  const p: Vec3 = { x: 0, y: 0, z: 0 };
+  for (let i = 0; i < count; i++) {
+    moonOffsetEcliptic(id, centerUt + periodDays * (i / count - 0.5), p);
+    out[i * 3] = p.x;
+    out[i * 3 + 1] = p.y;
+    out[i * 3 + 2] = p.z;
+  }
+  return out;
+}
+
+const normalize = (v: Vec3): Vec3 => {
+  const l = Math.hypot(v.x, v.y, v.z) || 1;
+  v.x /= l;
+  v.y /= l;
+  v.z /= l;
+  return v;
+};
+
+/**
+ * Ausrichtung eines gebunden rotierenden Monds in Szenenkoordinaten: Länge 0° zeigt
+ * zum Planeten, die Drehachse steht senkrecht auf der Bahn. Nord ist wie bei der IAU
+ * die Seite nördlich der Ekliptik; bei Triton, der rückwärts läuft, zeigt die
+ * Bahnnormale nach Süden. `spin` ist immer 0, die Drehung steckt in den Achsen.
+ */
+export function moonOrientation(id: string, ut: number, out?: Orientation): Orientation {
+  const o = out ?? {
+    xAxis: { x: 0, y: 0, z: 0 },
+    yAxis: { x: 0, y: 0, z: 0 },
+    zAxis: { x: 0, y: 0, z: 0 },
+    spin: 0,
+  };
+  const r = moonOffsetEcliptic(id, ut, { x: 0, y: 0, z: 0 });
+  // Bahnnormale aus zwei Positionen kurz nacheinander (ein Hundertstel Umlauf)
+  const f = FITTED[id];
+  const step = (f?.periodDays ?? (id === 'moon' ? 27.3 : 1.77)) / 100;
+  const later = moonOffsetEcliptic(id, ut + step, { x: 0, y: 0, z: 0 });
+  const north = normalize({
+    x: r.y * later.z - r.z * later.y,
+    y: r.z * later.x - r.x * later.z,
+    z: r.x * later.y - r.y * later.x,
+  });
+  if (north.z < 0) {
+    north.x = -north.x;
+    north.y = -north.y;
+    north.z = -north.z;
+  }
+  // Zum Planeten, senkrecht zur Achse
+  const d = -(r.x * north.x + r.y * north.y + r.z * north.z);
+  const toParent = normalize({
+    x: -r.x + d * north.x,
+    y: -r.y + d * north.y,
+    z: -r.z + d * north.z,
+  });
+  eclipticToScene(toParent, o.xAxis);
+  eclipticToScene(north, o.yAxis);
+  const { xAxis: x, yAxis: y } = o;
+  o.zAxis.x = x.y * y.z - x.z * y.y;
+  o.zAxis.y = x.z * y.x - x.x * y.z;
+  o.zAxis.z = x.x * y.y - x.y * y.x;
+  o.spin = 0;
+  return o;
 }

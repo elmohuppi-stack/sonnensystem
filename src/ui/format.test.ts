@@ -23,7 +23,10 @@ describe('Formatierung', () => {
     expect(formatMioKm(1432.0)).toBe('1.432 Mio. km');
   });
 
-  it('Umlaufzeit in Tagen oder Jahren', () => {
+  it('Umlaufzeit in Stunden, Tagen oder Jahren', () => {
+    expect(formatOrbitalPeriod(0.31891)).toBe('7,7 Std.');
+    expect(formatOrbitalPeriod(1.769138)).toBe('42,5 Std.');
+    expect(formatOrbitalPeriod(27.322)).toBe('27,3 Tage');
     expect(formatOrbitalPeriod(88.0)).toBe('88 Tage');
     expect(formatOrbitalPeriod(224.7)).toBe('224,7 Tage');
     expect(formatOrbitalPeriod(4331)).toBe('11,86 Jahre');

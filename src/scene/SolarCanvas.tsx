@@ -2,9 +2,12 @@ import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
 import { planets } from '../data/bodies';
+import { moons } from '../data/moons';
 import { useSim } from '../store';
 import { CameraRig } from './CameraRig';
 import { Effects } from './Effects';
+import { Moon } from './Moon';
+import { MoonOrbit } from './MoonOrbit';
 import { Orbit } from './Orbit';
 import { Planet } from './Planet';
 import { SimClock } from './SimClock';
@@ -19,11 +22,11 @@ export function SolarCanvas() {
   return (
     <Canvas
       dpr={quality === 'high' ? [1, 2] : 1}
-      // Bei echten Größen geht die Kamera bis auf Tausendstel Einheiten an einen Planeten
-      // heran, die Übersicht reicht aber über 1000 Einheiten. Ein logarithmischer
-      // Tiefenpuffer hält Vorder- und Hintergrund trotzdem auseinander.
+      // Bei echten Größen geht die Kamera bis auf Millionstel Einheiten an Phobos heran,
+      // die Übersicht reicht aber über 1000 Einheiten. Ein logarithmischer Tiefenpuffer
+      // hält Vorder- und Hintergrund trotzdem auseinander.
       gl={{ logarithmicDepthBuffer: true }}
-      camera={{ fov: 45, near: 1e-5, far: 1e5, position: [0, 70, 50] }}
+      camera={{ fov: 45, near: 1e-7, far: 1e5, position: [0, 70, 50] }}
       onPointerMissed={() => select(null)}
       fallback={<WebGLFallback />}
     >
@@ -40,9 +43,15 @@ export function SolarCanvas() {
         {planets.map((planet) => (
           <Planet key={planet.id} planet={planet} />
         ))}
+        {moons.map((moon) => (
+          <Moon key={moon.id} moon={moon} />
+        ))}
       </Suspense>
       {planets.map((planet) => (
         <Orbit key={planet.id} planet={planet} />
+      ))}
+      {moons.map((moon) => (
+        <MoonOrbit key={moon.id} moon={moon} />
       ))}
       <CameraRig />
       <Effects />

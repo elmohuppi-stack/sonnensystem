@@ -5,6 +5,7 @@ import type { Planet } from '../data/bodies';
 import { sampleOrbit } from '../sim/ephemeris';
 import { simTime, useSim } from '../store';
 import { scenePosition, systemRadius } from './layout';
+import { smoothstep } from './smoothstep';
 import { world } from './world';
 
 /** Punkte pro Umlauf. */
@@ -93,9 +94,4 @@ export function Orbit({ planet }: { planet: Planet }) {
       dashed={!highlighted}
     />
   );
-}
-
-function smoothstep(x: number, edge0: number, edge1: number): number {
-  const t = Math.min(Math.max((x - edge0) / (edge1 - edge0), 0), 1);
-  return t * t * (3 - 2 * t);
 }

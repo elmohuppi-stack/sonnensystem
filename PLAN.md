@@ -79,7 +79,7 @@ gering. Wir kapseln sie trotzdem in `src/sim/ephemeris.ts`, damit sie sich
 austauschen lässt.
 
 **Was fehlt:** Monde von Mars, Saturn, Uranus und Neptun. Sie bekommen
-vereinfachte Kreisbahnen mit echter Umlaufzeit und echtem Abstand. Kometen und
+vereinfachte Kreisbahnen, angepasst an JPL Horizons (umgesetzt in Phase 3a). Kometen und
 Asteroiden rechnen wir aus Bahnelementen mit dem Zweikörperproblem
 (`src/sim/kepler.ts`).
 
@@ -320,12 +320,62 @@ auf 1 % genau mit JPL Horizons übereinstimmen.
 
 ### Phase 3 – Mehr Himmelskörper
 
-- [ ] Erdmond (`GeoMoon`) mit gebundener Rotation
-- [ ] Galileische Monde (`JupiterMoons`), Titan, Triton, Phobos und Deimos
+In drei Schritten, jeder für sich lieferbar.
+
+#### Phase 3a – Monde ✅ umgesetzt am 10.12.2026
+
+- [x] Erdmond (`GeoMoon`) mit gebundener Rotation
+- [x] Galileische Monde (`JupiterMoons`), Titan, Triton, Phobos und Deimos
       vereinfacht
+
+**Ergebnis und Abweichungen**
+
+- **Bahnen:** Erdmond und Galileische Monde rechnet astronomy-engine; gegen
+  JPL Horizons (1950, 2000, 2026, 2050) weichen sie um höchstens 0,05 % ab.
+  Titan, Triton, Phobos und Deimos laufen auf Kreisbahnen in fester Ebene. Lage,
+  Bahnnormale und Umlaufzeit sind an Horizons angepasst
+  (`scripts/fit-moons.py`), nicht aus der JPL-Tabelle der mittleren
+  Bahnelemente übernommen: Deren Titan-Zeile passte nicht zu Horizons, und
+  Umlaufzeiten mit vier Stellen laufen über Jahrzehnte davon. Fehler gegen
+  Horizons: höchstens 3° zwischen 2000 und 2050, bis 12° im Jahr 1950, weil die
+  Bahnebenen langsam präzedieren. Der Abstand stimmt auf die Exzentrizität genau
+  (Titan 2,9 %). Die Referenzwerte liegen in
+  `src/sim/fixtures/horizons-moons.json`.
+- **Gebundene Rotation:** Länge 0° zeigt zum Planeten, die Achse steht senkrecht
+  auf der Bahn; Nord ist die Seite nördlich der Ekliptik. Triton läuft rückwärts.
+  Phobos und Deimos sind Ellipsoide mit ihren echten Achsverhältnissen, die
+  lange Achse zum Mars.
+- **Maßstab:** Bis „Echte Abstände“ wächst und schrumpft ein Mondsystem mit
+  seinem Planeten; die Abstände bei „Schön“ sind von Hand gewählt (wie bei den
+  Planeten). Bis „Echte Größen“ wachsen die Abstände dann logarithmisch auf ihren
+  echten Wert, beim Erdmond auf 60 Erdradien. Ein Test prüft auf jeder Stufe,
+  dass sich Monde, Planet und Saturnring nicht berühren. Bei „Schön“ reichen die
+  Mondsysteme dagegen bis an die Nachbarbahnen: Damit sie innen blieben, müsste
+  Kallisto näher als 1,7 Jupiterradien stehen.
+- **Sichtbarkeit:** Monde und ihre Bahnen blenden ein, wenn die Kamera näher als
+  zwölf Mondabstände am Planeten ist, und sind in der Übersicht unsichtbar und
+  nicht anklickbar. Die Bahnlinie wird alle halben Umläufe um das aktuelle Datum
+  herum neu abgetastet, damit auch der gestörte Erdmond genau auf ihr liegt.
+- **Oberfläche:** Die Liste zeigt die Monde eingerückt unter dem gewählten
+  Planeten. Das Infofeld nennt Durchmesser, Abstand zum Planeten, Umlaufzeit,
+  „gebunden“ und die Entdeckung. Umlaufzeiten unter zwei Tagen stehen in
+  Stunden.
+- **Texturen (1K):** Erdmond von Solar System Scope (verkleinert), Io, Europa,
+  Ganymed, Kallisto und Triton als gemeinfreie Karten von NASA/USGS. Die
+  Lücken an den Polen sind aufgefüllt, bei Triton der ganze unbekannte Norden
+  mit einem neutralen Ton. Titan (nur Dunst), Phobos und Deimos sind einfarbig.
+- **Kamera:** `near` jetzt 1e-7, weil die Kamera Phobos bei echten Größen bis auf
+  wenige Millionstel Einheiten nahe kommt.
+- **Datenmenge:** JS 1,44 MB (412 KB gzip), Texturen 5,3 MB (+0,8 MB).
+
+#### Phase 3b – Gürtel
+
 - [ ] Asteroidengürtel als `InstancedMesh` mit 5.000 bis 20.000 Körpern,
       Ceres und Vesta hervorgehoben
 - [ ] Kuipergürtel, Eris, Haumea, Makemake
+
+#### Phase 3c – Komet und Suche
+
 - [ ] Komet Halley aus Bahnelementen. Der Schweif (Partikel oder Shader) zeigt
       immer von der Sonne weg und wächst in Sonnennähe
 - [ ] Suche („Ganymed“) mit Kameraflug

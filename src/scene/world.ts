@@ -9,8 +9,12 @@
  * gezeichnet. JavaScript rechnet die Differenz in 64 Bit.
  */
 import { planets } from '../data/bodies';
-import { helioEcliptic, type Vec3 } from '../sim/ephemeris';
+import { moons } from '../data/moons';
+import { helioEcliptic, moonOffsetEcliptic, type Vec3 } from '../sim/ephemeris';
 import {
+  moonExtent,
+  moonRadius,
+  moonScenePosition,
   planetExtent,
   planetRadius,
   SCALE_LEVEL,
@@ -22,7 +26,7 @@ import {
 } from './layout';
 
 export interface BodyFrame {
-  /** Heliozentrisch in AE, Ekliptik. */
+  /** Heliozentrisch in AE, Ekliptik. Bei Monden relativ zum Planeten. */
   au: Vec3;
   /** In der Szene, vor Abzug des Ursprungs. */
   pos: Vec3;
@@ -39,12 +43,22 @@ export const world = {
   /** Szenenpunkt, der im Nullpunkt der Grafik liegt. */
   origin: zero(),
   sunRadius: sunRadius(0),
-  bodies: new Map<string, BodyFrame>(
-    planets.map((p) => [
-      p.id,
-      { au: zero(), pos: zero(), radius: planetRadius(p, 0), extent: planetExtent(p, 0) },
-    ]),
-  ),
+  bodies: new Map<string, BodyFrame>([
+    ...planets.map(
+      (p) =>
+        [
+          p.id,
+          { au: zero(), pos: zero(), radius: planetRadius(p, 0), extent: planetExtent(p, 0) },
+        ] as const,
+    ),
+    ...moons.map(
+      (m) =>
+        [
+          m.id,
+          { au: zero(), pos: zero(), radius: moonRadius(m, 0), extent: moonExtent(m, 0) },
+        ] as const,
+    ),
+  ]),
 };
 
 /** Rechnet Maßstab, Positionen und Größen für diesen Frame. */
@@ -64,6 +78,18 @@ export function updateWorld(ut: number, mode: ScaleMode, nowMs: number) {
     scenePosition(level, frame.au, frame.pos);
     frame.radius = planetRadius(planet, level);
     frame.extent = planetExtent(planet, level);
+  }
+  for (const moon of moons) {
+    const frame = world.bodies.get(moon.id);
+    const parent = world.bodies.get(moon.parentId);
+    if (!frame || !parent) continue;
+    moonOffsetEcliptic(moon.id, ut, frame.au);
+    moonScenePosition(moon, level, frame.au, frame.pos);
+    frame.pos.x += parent.pos.x;
+    frame.pos.y += parent.pos.y;
+    frame.pos.z += parent.pos.z;
+    frame.radius = moonRadius(moon, level);
+    frame.extent = moonExtent(moon, level);
   }
 }
 

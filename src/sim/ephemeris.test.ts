@@ -3,18 +3,21 @@ import { utFromMs } from './clock';
 import {
   eclipticToScene,
   helioEcliptic,
+  moonOffsetEcliptic,
+  moonOrientation,
   orientation,
   sampleOrbit,
   spinDirection,
   type Vec3,
 } from './ephemeris';
 import horizons from './fixtures/horizons.json';
+import horizonsMoons from './fixtures/horizons-moons.json';
 
 const JD_J2000 = 2451545.0;
 const length = (v: Vec3) => Math.hypot(v.x, v.y, v.z);
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 const angleDeg = (a: Vec3, b: Vec3) =>
-  (Math.acos(dot(a, b) / (length(a) * length(b))) * 180) / Math.PI;
+  (Math.acos(Math.min(1, Math.max(-1, dot(a, b) / (length(a) * length(b))))) * 180) / Math.PI;
 const UP: Vec3 = { x: 0, y: 1, z: 0 };
 
 describe('Positionen gegen JPL Horizons', () => {
@@ -150,4 +153,81 @@ describe('Ausrichtung', () => {
     expect(spinDirection('uranus')).toBe(-1);
     expect(spinDirection('sun')).toBe(1);
   });
+});
+
+describe('Monde gegen JPL Horizons', () => {
+  const vectors = horizonsMoons.vectors as Record<
+    string,
+    { jd: number; x: number; y: number; z: number }[]
+  >;
+  // Erdmond und Galileische Monde rechnet astronomy-engine selbst.
+  for (const id of ['moon', 'io', 'europa', 'ganymede', 'callisto']) {
+    it(`${id}: 1950 bis 2050 auf 0,1 % genau`, () => {
+      const rows = vectors[id] ?? [];
+      expect(rows.length).toBe(4);
+      for (const row of rows) {
+        const p = moonOffsetEcliptic(id, row.jd - JD_J2000);
+        const error = Math.hypot(p.x - row.x, p.y - row.y, p.z - row.z) / length(row);
+        expect(error, `${id} JD ${row.jd}`).toBeLessThan(0.001);
+      }
+    });
+  }
+
+  // Die übrigen laufen auf angepassten Kreisbahnen: Richtung auf wenige Grad, Abstand
+  // auf die Exzentrizität genau (Titan 2,9 %).
+  for (const id of ['phobos', 'deimos', 'titan', 'triton']) {
+    it(`${id}: Kreisbahn trifft Horizons`, () => {
+      const rows = vectors[id] ?? [];
+      expect(rows.length).toBe(4);
+      for (const row of rows) {
+        const p = moonOffsetEcliptic(id, row.jd - JD_J2000);
+        const limit = row.jd < 2440000 ? 15 : 4;
+        expect(angleDeg(p, row), `${id} JD ${row.jd}`).toBeLessThan(limit);
+        expect(length(p) / length(row)).toBeCloseTo(1, 1);
+        expect(Math.abs(length(p) / length(row) - 1)).toBeLessThan(0.035);
+      }
+    });
+  }
+
+  it('Triton läuft rückwärts, die anderen vorwärts', () => {
+    const direction = (id: string) => {
+      const a = moonOffsetEcliptic(id, 0);
+      const b = moonOffsetEcliptic(id, 0.01);
+      return Math.sign(a.x * b.y - a.y * b.x);
+    };
+    expect(direction('triton')).toBe(-1);
+    for (const id of [
+      'moon',
+      'phobos',
+      'deimos',
+      'io',
+      'europa',
+      'ganymede',
+      'callisto',
+      'titan',
+    ]) {
+      expect(direction(id), id).toBe(1);
+    }
+  });
+});
+
+describe('Gebundene Rotation', () => {
+  for (const id of ['moon', 'phobos', 'io', 'titan', 'triton']) {
+    it(`${id}: Länge 0° zeigt zum Planeten, Nord nach ekliptisch Nord`, () => {
+      for (const ut of [0, 9839.5, 12_345.6]) {
+        const o = moonOrientation(id, ut);
+        const toParent = eclipticToScene(moonOffsetEcliptic(id, ut));
+        toParent.x = -toParent.x;
+        toParent.y = -toParent.y;
+        toParent.z = -toParent.z;
+        expect(angleDeg(o.xAxis, toParent)).toBeLessThan(1);
+        expect(dot(o.yAxis, UP)).toBeGreaterThan(0);
+        // Rechtshändig: x × y = z
+        const { xAxis: x, yAxis: y, zAxis: z } = o;
+        expect(x.y * y.z - x.z * y.y).toBeCloseTo(z.x, 9);
+        expect(x.z * y.x - x.x * y.z).toBeCloseTo(z.y, 9);
+        expect(x.x * y.y - x.y * y.x).toBeCloseTo(z.z, 9);
+      }
+    });
+  }
 });

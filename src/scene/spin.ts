@@ -1,5 +1,5 @@
 import { Matrix4, type Object3D, Vector3 } from 'three';
-import { orientation, spinDirection } from '../sim/ephemeris';
+import { moonOrientation, orientation, spinDirection } from '../sim/ephemeris';
 import { displaySpin, revolutionsPerSecond } from '../sim/rotation';
 import { simTime, useSim } from '../store';
 
@@ -33,5 +33,24 @@ export function createSpinner(id: string, rotationPeriodHours: number) {
       playing ? deltaSeconds : 0,
     );
     body.rotation.y = angle;
+  };
+}
+
+/** Richtet einen gebunden rotierenden Mond aus: Länge 0° zum Planeten, keine Eigendrehung. */
+export function createMoonOrienter(id: string) {
+  const o = moonOrientation(id, simTime.ut);
+  const x = new Vector3();
+  const y = new Vector3();
+  const z = new Vector3();
+  const basis = new Matrix4();
+
+  return (pole: Object3D) => {
+    moonOrientation(id, simTime.ut, o);
+    basis.makeBasis(
+      x.set(o.xAxis.x, o.xAxis.y, o.xAxis.z),
+      y.set(o.yAxis.x, o.yAxis.y, o.yAxis.z),
+      z.set(o.zAxis.x, o.zAxis.y, o.zAxis.z),
+    );
+    pole.quaternion.setFromRotationMatrix(basis);
   };
 }

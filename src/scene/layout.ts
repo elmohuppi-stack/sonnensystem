@@ -13,6 +13,7 @@
  * über Echte Abstände: erst wandern die Planeten nach außen, dann schrumpfen sie.
  */
 import { AU_KM, type Planet, planets, sun } from '../data/bodies';
+import { type Moon, moons } from '../data/moons';
 import { eclipticToScene, type Vec3 } from '../sim/ephemeris';
 import { easeInOutCubic } from './camera';
 
@@ -105,6 +106,60 @@ export function planetRadius(planet: Planet, level: number): number {
 /** Radius inklusive Ring, für Kameraabstand und Trefferfläche. */
 export function planetExtent(planet: Planet, level: number): number {
   return planetRadius(planet, level) * (planet.display.ring?.outerRadius ?? 1);
+}
+
+/**
+ * Monde: Größe und Abstand zum Planeten folgen bis „Echte Abstände“ dem Planeten, als
+ * säße das ganze Mondsystem auf einem Modell. Bis „Echte Größen“ wachsen die Abstände
+ * dann auf ihren echten Wert, gemessen am Planeten das 4- (Phobos) bis 60-Fache (Mond).
+ */
+export function moonRadius(moon: Moon, level: number): number {
+  return sizeAt(level, moon.display.radius * PLANET_SIZE_SCALE, kmToScene(moon.diameterKm / 2));
+}
+
+/** Radius inklusive Verformung, für Kameraabstand und Trefferfläche. */
+export function moonExtent(moon: Moon, level: number): number {
+  return moonRadius(moon, level) * Math.max(...(moon.display.shape ?? [1]));
+}
+
+/** Mittlerer Abstand zum Planeten in Szeneneinheiten. */
+export function moonDistance(moon: Moon, level: number): number {
+  return sizeAt(
+    level,
+    moon.display.orbitRadius * PLANET_SIZE_SCALE,
+    kmToScene(moon.semiMajorAxisKm),
+  );
+}
+
+/**
+ * Position eines Monds relativ zum Planeten in Szeneneinheiten, für seine echte Lage
+ * `offsetAu` (AE, Ekliptik). Richtung und Exzentrizität bleiben erhalten.
+ */
+export function moonScenePosition(
+  moon: Moon,
+  level: number,
+  offsetAu: Vec3,
+  out: Vec3 = { x: 0, y: 0, z: 0 },
+): Vec3 {
+  const k = moonDistance(moon, level) / (moon.semiMajorAxisKm / AU_KM);
+  out.x = offsetAu.x * k;
+  out.y = offsetAu.y * k;
+  out.z = offsetAu.z * k;
+  return eclipticToScene(out, out);
+}
+
+const bodyById = new Map<string, Planet | Moon>([
+  ...planets.map((p) => [p.id, p] as const),
+  ...moons.map((m) => [m.id, m] as const),
+]);
+
+/** Planet oder Mond. */
+export function findBody(id: string): Planet | Moon | undefined {
+  return bodyById.get(id);
+}
+
+export function bodyExtent(body: Planet | Moon, level: number): number {
+  return body.kind === 'moon' ? moonExtent(body, level) : planetExtent(body, level);
 }
 
 export function sunRadius(level: number): number {

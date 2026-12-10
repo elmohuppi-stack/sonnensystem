@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AU_KM, type Planet, planets } from '../data/bodies';
+import { moons, moonsOf } from '../data/moons';
 import { sampleOrbit } from '../sim/ephemeris';
 import {
   easeInOutCubic,
@@ -9,7 +10,11 @@ import {
   overviewDistance,
 } from './camera';
 import {
+  findBody,
   meanDistanceAu,
+  moonDistance,
+  moonExtent,
+  moonRadius,
   planetExtent,
   planetRadius,
   SCALE_SECONDS_PER_LEVEL,
@@ -134,6 +139,41 @@ describe('Größen', () => {
     expect(systemRadius(0)).toBeGreaterThan(reach + planetExtent(neptune, 0));
     expect(systemRadius(1)).toBeGreaterThan(300);
   });
+});
+
+describe('Monde', () => {
+  const levels = Array.from({ length: 41 }, (_, i) => i * 0.05);
+
+  it('jeder Mond gehört zu einem Planeten und ist auffindbar', () => {
+    for (const moon of moons) {
+      expect(findBody(moon.parentId)?.kind, moon.id).not.toBe('moon');
+      expect(findBody(moon.id)).toBe(moon);
+    }
+  });
+
+  it('bei echten Größen echter Abstand und echte Größe', () => {
+    const moon = moons.find((m) => m.id === 'moon');
+    if (!moon) throw new Error('Mond fehlt');
+    expect(moonDistance(moon, 2)).toBeCloseTo((384_400 / AU_KM) * SCENE_UNITS_PER_AU, 9);
+    expect(moonRadius(moon, 2) / planetRadius(earth, 2)).toBeCloseTo(1737.4 / 6378, 2);
+  });
+
+  for (const planet of planets) {
+    const own = moonsOf(planet.id).sort((a, b) => a.semiMajorAxisKm - b.semiMajorAxisKm);
+    if (own.length === 0) continue;
+    it(`${planet.name}: Monde berühren weder Planet, Ring noch einander, auf jeder Stufe`, () => {
+      for (const level of levels) {
+        let inner = planetExtent(planet, level);
+        for (const moon of own) {
+          const d = moonDistance(moon, level);
+          const r = moonExtent(moon, level);
+          const e = moon.eccentricity;
+          expect(d * (1 - e) - r, `${moon.id} Stufe ${level}`).toBeGreaterThan(inner);
+          inner = d * (1 + e) + r;
+        }
+      }
+    });
+  }
 });
 
 describe('Maßstabswechsel', () => {

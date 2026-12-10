@@ -2,7 +2,6 @@ import { CameraControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type PerspectiveCamera, Vector3 } from 'three';
-import { planets } from '../data/bodies';
 import type { Vec3 } from '../sim/ephemeris';
 import { useSim } from '../store';
 import {
@@ -12,12 +11,11 @@ import {
   focusDistance,
   overviewDistance,
 } from './camera';
-import { planetExtent, systemRadius } from './layout';
+import { bodyExtent, findBody, systemRadius } from './layout';
 import { world } from './world';
 
 /** Unterhalb dieser Breite liegt das Infofeld unten (Tailwind `md`). */
 const PANEL_AT_BOTTOM_BELOW_PX = 768;
-const planetById = new Map(planets.map((p) => [p.id, p]));
 const SUN: Vec3 = { x: 0, y: 0, z: 0 };
 
 /**
@@ -43,7 +41,7 @@ export function CameraRig() {
 
   const aspect = width / height;
   const panelAtBottom = width < PANEL_AT_BOTTOM_BELOW_PX;
-  const selected = selectedId ? planetById.get(selectedId) : undefined;
+  const selected = selectedId ? findBody(selectedId) : undefined;
 
   useEffect(() => {
     const c = controls.current;
@@ -60,7 +58,7 @@ export function CameraRig() {
     flight.level = world.level;
 
     if (selected) {
-      const extent = planetExtent(selected, world.level);
+      const extent = bodyExtent(selected, world.level);
       const distance = focusDistance(extent, camera.fov, aspect);
       c.minDistance = extent * 1.5;
       void c.dollyTo(distance, true);
@@ -85,7 +83,7 @@ export function CameraRig() {
     // System wächst oder schrumpft. So bleibt der eigene Zoom erhalten.
     if (level !== flight.level) {
       const ratio = selected
-        ? planetExtent(selected, level) / planetExtent(selected, flight.level)
+        ? bodyExtent(selected, level) / bodyExtent(selected, flight.level)
         : systemRadius(level) / systemRadius(flight.level);
       const distance = c.distance * ratio;
       void c.dollyTo(distance, false);

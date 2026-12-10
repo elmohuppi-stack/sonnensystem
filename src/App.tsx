@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PLUTO_TEXTURE_CREDIT, planets, TEXTURE_CREDIT } from './data/bodies';
-import type { ScaleMode } from './scene/layout';
+import { USGS_TEXTURE_CREDIT } from './data/moons';
+import { findBody, type ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
 import { useSim } from './store';
 import { Controls } from './ui/Controls';
@@ -25,7 +26,7 @@ export default function App() {
   const selectedId = useSim((s) => s.selectedId);
   const scaleMode = useSim((s) => s.scaleMode);
   const { select, setScaleMode } = useSim.getState();
-  const selected = planets.find((p) => p.id === selectedId) ?? null;
+  const selected = selectedId ? findBody(selectedId) : undefined;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -71,7 +72,7 @@ export default function App() {
         <div
           className="absolute inset-0"
           role="img"
-          aria-label="3D-Ansicht des Sonnensystems. Planeten lassen sich auch über die Planetenliste auswählen."
+          aria-label="3D-Ansicht des Sonnensystems. Planeten und Monde lassen sich auch über die Liste auswählen."
         >
           <SolarCanvas />
         </div>
@@ -82,7 +83,7 @@ export default function App() {
           <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />
         </div>
 
-        {selected && <InfoPanel planet={selected} onClose={() => select(null)} />}
+        {selected && <InfoPanel body={selected} onClose={() => select(null)} />}
 
         <Controls />
 
@@ -98,6 +99,10 @@ export default function App() {
           {' · Pluto: '}
           <a href={PLUTO_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
             {PLUTO_TEXTURE_CREDIT.name}
+          </a>
+          {' · Monde: '}
+          <a href={USGS_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+            {USGS_TEXTURE_CREDIT.name}
           </a>
         </p>
       </main>

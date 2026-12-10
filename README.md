@@ -3,13 +3,18 @@
 Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
 > **Stand:** Echte Positionen zu jedem Datum zwischen 1600 und 2400, drei
-> Maßstäbe und Pluto (Phase 2). Wie es weitergeht, steht in
-> [PLAN.md](PLAN.md): als Nächstes Monde, Asteroidengürtel und Kometen.
+> Maßstäbe, Pluto und die neun großen Monde (Phase 3a). Wie es weitergeht,
+> steht in [PLAN.md](PLAN.md): als Nächstes Asteroiden- und Kuipergürtel, dann
+> Komet Halley und eine Suche.
 
 ## Funktionen
 
 - Sonne, acht Planeten und Pluto in 3D, mit Texturen. Die Milchstraße bildet
   den Hintergrund, die Sonne leuchtet.
+- **Monde:** der Erdmond, Phobos und Deimos, die vier Galileischen Monde, Titan
+  und Triton, jeder an seiner echten Position. Sie zeigen ihrem Planeten immer
+  dieselbe Seite, und sie erscheinen mit ihren Bahnen, sobald man sich einem
+  Planeten nähert. In der Liste stehen sie unter dem gewählten Planeten.
 - **Echte Positionen:** Jeder Körper steht dort, wo er zum angezeigten Datum
   wirklich steht, auf seiner echten, elliptischen und geneigten Bahn. Die Werte
   stimmen mit JPL Horizons auf besser als 0,01 % überein.
@@ -30,7 +35,7 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 - Ein Klick auf einen Körper oder ein Eintrag in der Liste lässt die Kamera zu
   ihm fliegen und ihm folgen. Dazu öffnet sich ein Infofeld: Durchmesser,
   Entfernung zur Sonne, Umlaufzeit, Eigendrehung, Mitteltemperatur und Zahl der
-  Monde. Escape, ein Klick ins Leere oder das ✕ führen zurück zur Übersicht.
+  Monde, bei Monden Abstand zum Planeten und Entdeckung. Escape, ein Klick ins Leere oder das ✕ führen zurück zur Übersicht.
 - Auf dem Handy ist die Liste eine waagerechte Leiste, und der gewählte Körper
   steht oberhalb des Infofelds.
 - Auf schwachen Geräten schaltet sich das Leuchten der Sonne ab, und die
@@ -85,9 +90,11 @@ hier nennen.
 ```
 src/
   data/bodies.ts      Daten von Sonne, Planeten und Pluto, Texturen, Quellen
+  data/moons.ts       Daten der Monde
   sim/                Rechenkern ohne React und Three.js
     clock.ts            Datum (Tage seit J2000), Tempo, erlaubter Zeitraum
-    ephemeris.ts        Positionen, Bahnen und Ausrichtung aus astronomy-engine
+    ephemeris.ts        Positionen, Bahnen und Ausrichtung aus astronomy-engine,
+                        dazu angepasste Bahnen für Titan, Triton, Phobos, Deimos
     rotation.ts         Eigendrehung für die Anzeige
     fixtures/           Referenzwerte von JPL Horizons für die Tests
   scene/              3D-Szene (React Three Fiber)
@@ -95,12 +102,15 @@ src/
     camera.ts           Kameraabstände und Anflug, ohne Three.js gerechnet
     world.ts            Zustand pro Frame und schwebender Ursprung
     SimClock.tsx        Rechnet jedes Frame Datum, Maßstab und Positionen
-    …                   Sonne, Planeten, Ring, Bahnen, Kamera, Effekte
+    …                   Sonne, Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Ladeanzeige
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
-public/textures/      Texturen (2K)
-scripts/to-games.sh   Build in die Spielesammlung kopieren
+public/textures/      Texturen (2K, Monde 1K)
+scripts/
+  to-games.sh           Build in die Spielesammlung kopieren
+  fetch-moon-vectors.py Referenzwerte der Monde von JPL Horizons holen
+  fit-moons.py          Kreisbahnen der Monde an JPL Horizons anpassen
 ```
 
 Vier Regeln halten den Code übersichtlich:
@@ -132,15 +142,24 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   Beschreibungstexte sind eigene Formulierungen.
 - Positionen und Ausrichtungen berechnet
   [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT). Geprüft
-  wird gegen [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
+  wird gegen [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/). Titan, Triton,
+  Phobos und Deimos fehlen in astronomy-engine; ihre Kreisbahnen sind an Horizons
+  angepasst.
+- Bahnen und Radien der Monde: [JPL Solar System Dynamics](https://ssd.jpl.nasa.gov/sats/phys_par/).
 - Die Texturen stammen von
   [Solar System Scope](https://www.solarsystemscope.com/textures/) und stehen
   unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sie liegen
-  unverändert in `public/textures/`.
+  unverändert in `public/textures/`, nur die Karte des Erdmonds ist auf
+  1024 × 512 Pixel verkleinert.
 - Pluto: globale Farbkarte der Sonde New Horizons
   ([NASA/JHUAPL/SwRI](https://science.nasa.gov/resource/pluto-global-color-map/)).
   Der Süden lag beim Vorbeiflug im Dunkeln und ist in der Karte schwarz; er ist
   mit einem neutralen Ton gefüllt, und die Karte ist auf Länge 0° verschoben.
+- Io, Europa, Ganymed, Kallisto und Triton: gemeinfreie Karten von
+  [NASA/USGS Astrogeology](https://astrogeology.usgs.gov/search), auf
+  1024 × 512 Pixel verkleinert. Lücken an den Polen sind aufgefüllt; bei Triton,
+  dessen Norden Voyager 2 nie gesehen hat, mit einem neutralen Ton. Titan, Phobos
+  und Deimos sind einfarbig.
 - Die Namensnennung steht im Infofeld und unten rechts auf großen Bildschirmen.
 - Die Maße des Saturnrings (C-Ring innen bis A-Ring außen) sind aus den Radien in
   Kilometern berechnet, siehe `src/data/bodies.ts`.

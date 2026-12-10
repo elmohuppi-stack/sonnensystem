@@ -1,4 +1,5 @@
-import { FACT_SHEET, type Planet, TEXTURE_CREDIT } from '../data/bodies';
+import { type Credit, FACT_SHEET, type Planet, planets, TEXTURE_CREDIT } from '../data/bodies';
+import { MOON_DATA_SOURCE, type Moon } from '../data/moons';
 import { lightenColor } from './color';
 import {
   formatKm,
@@ -9,14 +10,14 @@ import {
 } from './format';
 
 interface InfoPanelProps {
-  planet: Planet;
+  body: Planet | Moon;
   onClose: () => void;
 }
 
-export function InfoPanel({ planet, onClose }: InfoPanelProps) {
-  const titleId = `info-${planet.id}`;
-  const { color } = planet.display;
-  const credit = planet.display.textureCredit ?? TEXTURE_CREDIT;
+export function InfoPanel({ body, onClose }: InfoPanelProps) {
+  const titleId = `info-${body.id}`;
+  const { color } = body.display;
+  const parent = body.kind === 'moon' ? planets.find((p) => p.id === body.parentId) : undefined;
 
   return (
     <aside
@@ -33,11 +34,12 @@ export function InfoPanel({ planet, onClose }: InfoPanelProps) {
           />
           <div>
             <h2 id={titleId} className="text-lg font-bold sm:text-xl">
-              {planet.name}
+              {body.name}
             </h2>
             <p className="text-xs text-gray-400">
-              {planet.kind === 'dwarf' && 'Zwergplanet · '}
-              <span lang="en">{planet.nameEn}</span>
+              {body.kind === 'dwarf' && 'Zwergplanet · '}
+              {parent && `Mond ${genitive(parent)} · `}
+              <span lang="en">{body.nameEn}</span>
             </p>
           </div>
         </div>
@@ -53,65 +55,21 @@ export function InfoPanel({ planet, onClose }: InfoPanelProps) {
       </div>
 
       <p className="mb-3 text-xs leading-relaxed text-gray-300 sm:mb-4 sm:text-sm">
-        {planet.description}
+        {body.description}
       </p>
 
-      <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2">
-        <InfoRow icon="📏" label="Durchmesser" value={formatKm(planet.diameterKm)} />
-        <InfoRow
-          icon="☀️"
-          label="Entfernung zur Sonne"
-          value={formatMioKm(planet.distanceFromSunMioKm)}
-        />
-        <InfoRow
-          icon="🔄"
-          label="Umlaufzeit"
-          value={formatOrbitalPeriod(planet.orbitalPeriodDays)}
-        />
-        <InfoRow
-          icon="🌀"
-          label="Eigendrehung"
-          value={formatRotationPeriod(planet.rotationPeriodHours)}
-        />
-        <InfoRow
-          icon="🌡️"
-          label="Mitteltemperatur"
-          value={formatTemperature(planet.meanTemperatureC)}
-        />
-        <InfoRow icon="🌙" label="Monde" value={String(planet.moons)} />
-      </dl>
+      {body.kind === 'moon' ? (
+        <MoonFacts moon={body} parent={parent} />
+      ) : (
+        <PlanetFacts planet={body} />
+      )}
 
       <p className="mt-3 text-[11px] text-gray-500 sm:mt-4">
-        Quelle:{' '}
-        <a
-          href={FACT_SHEET.url}
-          target="_blank"
-          rel="noreferrer"
-          className="underline hover:text-gray-300"
-        >
-          {FACT_SHEET.name}
-        </a>
-        {' · Textur: '}
-        <a
-          href={credit.url}
-          target="_blank"
-          rel="noreferrer"
-          className="underline hover:text-gray-300"
-        >
-          {credit.name}
-        </a>
-        {credit.license && credit.licenseUrl && (
+        Quelle: <CreditLink credit={body.kind === 'moon' ? MOON_DATA_SOURCE : FACT_SHEET} />
+        {body.display.texture && (
           <>
-            {' ('}
-            <a
-              href={credit.licenseUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="underline hover:text-gray-300"
-            >
-              {credit.license}
-            </a>
-            )
+            {' · Textur: '}
+            <CreditLink credit={body.display.textureCredit ?? TEXTURE_CREDIT} />
           </>
         )}
       </p>
@@ -119,9 +77,106 @@ export function InfoPanel({ planet, onClose }: InfoPanelProps) {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+/** „der Erde“, „des Jupiter“: Die Erde ist der einzige weibliche Planet mit Mond. */
+function genitive(planet: Planet): string {
+  return planet.id === 'earth' ? 'der Erde' : `des ${planet.name}`;
+}
+
+function PlanetFacts({ planet }: { planet: Planet }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1.5 sm:px-3 sm:py-2">
+    <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2">
+      <InfoRow icon="📏" label="Durchmesser" value={formatKm(planet.diameterKm)} />
+      <InfoRow
+        icon="☀️"
+        label="Entfernung zur Sonne"
+        value={formatMioKm(planet.distanceFromSunMioKm)}
+      />
+      <InfoRow icon="🔄" label="Umlaufzeit" value={formatOrbitalPeriod(planet.orbitalPeriodDays)} />
+      <InfoRow
+        icon="🌀"
+        label="Eigendrehung"
+        value={formatRotationPeriod(planet.rotationPeriodHours)}
+      />
+      <InfoRow
+        icon="🌡️"
+        label="Mitteltemperatur"
+        value={formatTemperature(planet.meanTemperatureC)}
+      />
+      <InfoRow icon="🌙" label="Monde" value={String(planet.moons)} />
+    </dl>
+  );
+}
+
+function MoonFacts({ moon, parent }: { moon: Moon; parent: Planet | undefined }) {
+  const period = formatOrbitalPeriod(moon.orbitalPeriodDays);
+  const distanceLabel = parent
+    ? `Abstand zu${parent.id === 'earth' ? 'r' : 'm'} ${parent.name}`
+    : 'Abstand';
+  return (
+    <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2">
+      <InfoRow icon="📏" label="Durchmesser" value={formatKm(moon.diameterKm)} />
+      <InfoRow icon="🪐" label={distanceLabel} value={formatKm(moon.semiMajorAxisKm)} />
+      <InfoRow
+        icon="🔄"
+        label="Umlaufzeit"
+        value={moon.retrograde ? `${period}, rückläufig` : period}
+      />
+      <InfoRow icon="🌀" label="Eigendrehung" value="gebunden" />
+      <InfoRow
+        wide
+        icon="🔭"
+        label="Entdeckt"
+        value={moon.discovery ? `${moon.discovery.year}, ${moon.discovery.by}` : 'seit jeher'}
+      />
+    </dl>
+  );
+}
+
+function CreditLink({ credit }: { credit: Credit }) {
+  return (
+    <>
+      <a
+        href={credit.url}
+        target="_blank"
+        rel="noreferrer"
+        className="underline hover:text-gray-300"
+      >
+        {credit.name}
+      </a>
+      {credit.license && credit.licenseUrl && (
+        <>
+          {' ('}
+          <a
+            href={credit.licenseUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-gray-300"
+          >
+            {credit.license}
+          </a>
+          )
+        </>
+      )}
+    </>
+  );
+}
+
+function InfoRow({
+  icon,
+  label,
+  value,
+  wide = false,
+}: {
+  icon: string;
+  label: string;
+  value: string;
+  /** Über zwei Spalten, für lange Werte. */
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className={`flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1.5 sm:px-3 sm:py-2 ${wide ? 'col-span-2' : ''}`}
+    >
       <span className="hidden text-base sm:inline" aria-hidden="true">
         {icon}
       </span>

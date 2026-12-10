@@ -19,8 +19,12 @@ export function formatMioKm(mioKm: number): string {
   return `${number(mioKm, 1)} Mio. km`;
 }
 
-/** Unter 1000 Tagen in Tagen, darüber in Jahren: 224.7 → „224,7 Tage“, 4331 → „11,86 Jahre“ */
+/**
+ * Unter zwei Tagen in Stunden, unter 1000 Tagen in Tagen, darüber in Jahren:
+ * 0.31891 → „7,7 Std.“, 224.7 → „224,7 Tage“, 4331 → „11,86 Jahre“
+ */
 export function formatOrbitalPeriod(days: number): string {
+  if (days < 2) return `${number(days * 24, 1)} Std.`;
   if (days < 1000) return `${number(days, 1)} Tage`;
   return `${number(days / DAYS_PER_YEAR, 2, 2)} Jahre`;
 }

@@ -51,6 +51,8 @@ export function Planet({ planet }: { planet: PlanetData }) {
   const emphasized = hovered && !selected;
   const showLabel = emphasized || (alwaysLabel && !selected);
 
+  // Priorität −0,5: nach Uhr und Kamera, aber vor den Namensschildern (Html, Priorität 0).
+  // Sonst stünde der Name bei schnellen Monden einen Frame hinter dem Körper.
   useFrame(({ camera }, delta) => {
     const frame = world.bodies.get(planet.id);
     if (!frame || !root.current || !pole.current || !body.current) return;
@@ -74,7 +76,7 @@ export function Planet({ planet }: { planet: PlanetData }) {
       }
       label.current.style.visibility = crowded ? 'hidden' : 'visible';
     }
-  });
+  }, -0.5);
 
   const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
