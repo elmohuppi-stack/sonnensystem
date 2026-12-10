@@ -48,4 +48,9 @@ describe('Planetendaten', () => {
   it('Ausdehnung schließt den äußersten Planeten ein', () => {
     expect(SYSTEM_EXTENT).toBe(430);
   });
+
+  it('jeder Planet hat eine Textur, nur Saturn einen Ring', () => {
+    for (const planet of planets) expect(planet.display.texture).toMatch(/\.jpg$/);
+    expect(planets.filter((p) => p.display.ring).map((p) => p.id)).toEqual(['saturn']);
+  });
 });

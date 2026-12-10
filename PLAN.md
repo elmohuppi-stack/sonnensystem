@@ -198,26 +198,60 @@ auf Handy und Retina-Display korrekt aussieht.
 - Offen für Phase 1: Auf dem Handy verdeckt das Infofeld die untere Hälfte des
   Systems. In 3D löst das die Kamera, die zum ausgewählten Planeten fliegt.
 
-### Phase 1 – 3D-Szene
+### Phase 1 – 3D-Szene ✅ umgesetzt am 10.12.2026 (Leistung auf echten Geräten noch offen)
 
 Ziel: die gleiche App in 3D, aber deutlich schöner.
 
-- [ ] R3F-Canvas mit `CameraControls`, Sternenhintergrund (Skybox mit
-      Milchstraße)
-- [ ] Sonne: leuchtendes Material, Punktlicht, Bloom
-- [ ] Planeten als Kugeln mit Texturen, Eigenrotation, Achsneigung
-- [ ] Saturnringe mit Transparenz-Textur
-- [ ] Bahnlinien, hervorgehoben bei Hover und Auswahl
-- [ ] Klick: Die Kamera fliegt weich zum Planeten und kreist um ihn. Escape
-      bringt sie zurück in die Übersicht
-- [ ] Infofeld, Liste und Steuerung aus der 2D-Version übernehmen. Liste auf
+- [x] R3F-Canvas mit `CameraControls`, Milchstraße als Hintergrund
+- [x] Sonne: leuchtendes Material, Punktlicht, Bloom
+- [x] Planeten als Kugeln mit Texturen, Eigenrotation, Achsneigung
+- [x] Saturnringe mit Transparenz-Textur
+- [x] Bahnlinien, hervorgehoben bei Hover und Auswahl
+- [x] Klick: Die Kamera fliegt weich zum Planeten und folgt ihm. Escape, ein
+      Klick ins Leere oder ✕ bringen sie zurück in die Übersicht
+- [x] Infofeld, Liste und Steuerung aus der 2D-Version übernehmen. Liste auf
       dem Handy, Tastaturbedienung und ARIA gibt es seit Phase 0
-- [ ] Qualitätsstufen mit `PerformanceMonitor` (automatisch weniger Effekte auf
+- [x] Qualitätsstufen mit `PerformanceMonitor` (automatisch weniger Effekte auf
       schwachen Geräten)
 
 **Fertig, wenn:** 60 fps auf einem Laptop mit integrierter Grafik, flüssige
 Bedienung auf einem Mittelklasse-Handy, alle Funktionen der 2D-Version
 vorhanden.
+
+**Ergebnis und Abweichungen**
+
+- Alle Funktionen der 2D-Version sind da. Desktop (1440×900, 2×) und Handy
+  (390×844, 3×) sind per Screenshot geprüft, auch der Anflug auf Merkur bei 10×.
+- **Noch nicht belegt: 60 fps.** Gemessen ist nur in Headless-Chrome auf einem
+  M2 (schwankend 34–60 fps bei doppelter Pixeldichte). Das ist kein
+  verlässlicher Wert. Offen: Messung in einem normalen Browserfenster und auf
+  einem Mittelklasse-Handy.
+- **Texturen:** Entschieden für Solar System Scope (CC BY 4.0), 2K, lokal in
+  `public/textures/`. Namensnennung im Infofeld und unten rechts.
+- **Eigendrehung** ist um den Faktor 180 verlangsamt und auf eine Umdrehung pro
+  Sekunde begrenzt. In echter Zeit würde sich die Erde bei 1× 36-mal pro
+  Sekunde drehen. Das Verhältnis zwischen den Planeten bleibt erhalten.
+- **Drehrichtung:** Rückläufige Planeten (Venus, Uranus) ergeben sich allein aus
+  der Achsneigung über 90°. Das negative Vorzeichen der Rotationsperiode wird
+  deshalb ignoriert, sonst wäre die Richtung doppelt umgekehrt.
+- **Planetengröße:** Planeten sind 1,3-mal größer gezeichnet als im Maßstab der
+  Bahnen, damit sie in der Übersicht erkennbar sind. Ein Test stellt sicher,
+  dass sich benachbarte Planeten (Jupiter und Saturn mit Ring) nicht berühren.
+- **Kamera:** Der Anflug blendet in 1,2 s zur *aktuellen* Planetenposition über,
+  danach folgt die Kamera starr. Eine gedämpfte Verfolgung hing bei schnellen
+  Planeten so weit hinterher, dass sie aus dem Bild liefen. Die Verfolgung läuft
+  vor dem Update von CameraControls, sonst hinge sie einen Frame hinterher.
+- **Floating origin und logarithmischer Tiefenpuffer** sind noch nicht nötig:
+  Die Szene ist nur rund 90 Einheiten groß. Sie kommen mit dem echten Maßstab
+  in Phase 2.
+- **Kein 2D-Ersatz:** `src/scene2d/` ist entfernt. Ohne WebGL erscheint ein
+  Hinweis statt der Szene.
+- **Datenmenge über Budget:** JS 1,36 MB (379 KB gzip) und Texturen 4,2 MB. Das
+  Ziel aus Phase 6 (unter 3 MB beim ersten Laden) ist damit verfehlt. Neu
+  komprimieren bringt bei diesen JPEGs nichts. Vorschlag für Phase 6: 1K-Texturen
+  für die Übersicht und 2K erst nach dem Anflug, Three.js als eigener Chunk.
+- Hinweis in der Konsole „THREE.Clock … deprecated“ kommt aus React Three Fiber,
+  nicht aus unserem Code.
 
 ### Phase 2 – Echte Zeit, echte Bahnen
 
@@ -291,7 +325,7 @@ auf 1 % genau mit JPL Horizons übereinstimmen.
 
 | Frage | Optionen | Vorschlag |
 | --- | --- | --- |
-| Texturen | Solar System Scope (CC BY 4.0, mit Namensnennung, einheitlicher Stil) · NASA (meist gemeinfrei, uneinheitlich) | Solar System Scope, NASA ergänzend |
+| ~~Texturen~~ | Entschieden in Phase 1: Solar System Scope (CC BY 4.0), 2K | – |
 | Hosting | GitHub Pages · Cloudflare Pages · Netlify | GitHub Pages, wenn das Repo dort liegt |
 | Sprache | Nur Deutsch · Deutsch und Englisch | Erst nur Deutsch, Texte aber gesammelt in einer Datei |
 | Zielgeräte | Handy gleichwertig · Handy eingeschränkt | Gleichwertig, aber mit Qualitätsstufen |

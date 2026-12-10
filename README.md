@@ -1,29 +1,35 @@
 # Sonnensystem
 
-Interaktive Simulation unseres Sonnensystems im Browser, auf Deutsch.
+Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
-> **Stand:** 2D-Version auf einer Canvas, aufgeräumt und mit echten Daten
-> (Phase 0). Der Ausbau zu einer 3D-Simulation mit echten Planetenpositionen
-> ist in [PLAN.md](PLAN.md) beschrieben.
+> **Stand:** 3D-Szene mit Texturen, Kameraflug und echten Daten (Phase 1). Wie
+> es weitergeht, steht in [PLAN.md](PLAN.md): als Nächstes echte
+> Planetenpositionen zu jedem Datum.
 
 ## Funktionen
 
-- Sonne und acht Planeten kreisen animiert auf ihren Bahnen. Die
-  Umlaufzeiten stehen im echten Verhältnis zueinander: Bei 1× dauert ein
+- Sonne und acht Planeten in 3D, mit Texturen, Eigendrehung und echter
+  Achsneigung: Uranus liegt auf der Seite, Venus dreht sich rückwärts, Saturn
+  trägt seinen Ring in den echten Proportionen. Die Milchstraße bildet den
+  Hintergrund, die Sonne leuchtet.
+- Die Umlaufzeiten stehen im echten Verhältnis zueinander: Bei 1× dauert ein
   Erdjahr etwa zehn Sekunden, ein Neptunjahr knapp eine halbe Stunde.
-- Fährt die Maus über einen Planeten, werden er und seine Bahn hervorgehoben.
-  Der ausgewählte Planet bleibt markiert.
-- Ein Klick auf einen Planeten oder ein Eintrag in der Planetenliste öffnet ein
-  Infofeld: Durchmesser, Entfernung zur Sonne, Umlaufzeit, Eigendrehung,
-  Mitteltemperatur und Zahl der Monde.
+- Ziehen dreht die Ansicht, Mausrad oder zwei Finger zoomen.
+- Ein Klick auf einen Planeten oder ein Eintrag in der Planetenliste lässt die
+  Kamera zum Planeten fliegen und ihm folgen, auch bei 100×. Dazu öffnet sich
+  ein Infofeld: Durchmesser, Entfernung zur Sonne, Umlaufzeit, Eigendrehung,
+  Mitteltemperatur und Zahl der Monde. Escape, ein Klick ins Leere oder das ✕
+  führen zurück zur Übersicht.
 - Unten gibt es Play/Pause, einen Geschwindigkeitsregler von 0,1× bis 100× und
   die Stufen 0,5×, 1×, 10× und 100×.
-- Das System passt sich jeder Bildschirmgröße an und bleibt auf Retina-Displays
-  scharf. Auf dem Handy ist die Planetenliste eine waagerechte Leiste.
-- Die App ist per Tastatur bedienbar. Escape schließt das Infofeld.
+- Auf dem Handy ist die Planetenliste eine waagerechte Leiste, und der gewählte
+  Planet steht oberhalb des Infofelds.
+- Auf schwachen Geräten schaltet sich das Leuchten der Sonne ab, und die
+  Auflösung sinkt.
 
-Abstände und Größen sind **nicht maßstabsgetreu**. Die Startpositionen sind
-zufällig und entsprechen noch keinem echten Datum.
+Abstände und Größen sind **nicht maßstabsgetreu**, die Eigendrehung ist stark
+verlangsamt (sonst würde sich die Erde bei 1× 36-mal pro Sekunde drehen). Die
+Startpositionen sind zufällig und entsprechen noch keinem echten Datum.
 
 ## Schnellstart
 
@@ -69,39 +75,48 @@ hier nennen.
 
 ```
 src/
-  data/bodies.ts      Planetendaten mit Quelle
-  sim/                Rechenkern ohne React: Simulationszeit, Bahnwinkel, Skalierung
-  scene2d/            Zeichnen auf der Canvas (wird in Phase 1 durch 3D ersetzt)
-  ui/                 Oberfläche: Steuerung, Infofeld, Planetenliste, Formatierung
+  data/bodies.ts      Planetendaten, Texturen, Quellen
+  sim/                Rechenkern ohne React und Three.js: Zeit, Bahnwinkel, Eigendrehung
+  scene/              3D-Szene (React Three Fiber): Sonne, Planeten, Ring, Bahnen, Kamera
+    layout.ts           Wo steht was (Szeneneinheiten, Positionen)
+    camera.ts           Kameraabstände und Anflug, ohne Three.js gerechnet
+  ui/                 Oberfläche: Steuerung, Infofeld, Planetenliste, Ladeanzeige
+  store.ts            Gemeinsamer Zustand (zustand) und Simulationszeit
   App.tsx             Setzt alles zusammen
-  main.tsx            Einstieg
-public/favicon.svg
+public/textures/      Texturen (2K)
 scripts/to-games.sh   Build in die Spielesammlung kopieren
 ```
 
-Zwei Regeln halten den Code übersichtlich:
+Drei Regeln halten den Code übersichtlich:
 
 - **Eine Uhr für alles.** Die Simulation zählt vergangene Tage. Positionen
   werden daraus berechnet und nicht Bild für Bild aufaddiert. So läuft sie auf
   60-Hz- und 120-Hz-Displays gleich schnell.
-- **Pro Frame kein React-Rendern.** Die Animationsschleife startet einmal und
-  liest Zeit, Hover und Einstellungen aus Refs.
+- **Pro Frame kein React-Rendern.** Positionen und Drehungen schreibt
+  `useFrame` direkt in die Three.js-Objekte. React rendert nur, wenn sich in der
+  Oberfläche etwas ändert, etwa die Auswahl.
+- **`sim/`, `scene/layout.ts` und `scene/camera.ts` kennen kein Three.js.** Sie
+  sind reine Rechnungen und deshalb getestet.
 
 ## Technik
 
-React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Vitest und Biome. Gezeichnet
-wird mit der Canvas-2D-API.
+React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Three.js 0.187 über React Three
+Fiber 9 mit drei und postprocessing, zustand, Vitest und Biome. Begründung und
+Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
 
-Für die nächsten Phasen sind Three.js über React Three Fiber,
-`astronomy-engine` und zustand vorgesehen. Begründung und Alternativen stehen
-in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
+## Daten und Texturen
 
-## Daten
-
-Die physikalischen Werte stammen aus dem
-[NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
-(metrische Tabelle, Stand 13.11.2026) und sind unverändert übernommen. Die
-Beschreibungstexte sind eigene Formulierungen.
+- Die physikalischen Werte stammen aus dem
+  [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
+  (metrische Tabelle, Stand 13.11.2026) und sind unverändert übernommen. Die
+  Beschreibungstexte sind eigene Formulierungen.
+- Die Texturen stammen von
+  [Solar System Scope](https://www.solarsystemscope.com/textures/) und stehen
+  unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sie liegen
+  unverändert in `public/textures/`. Die Namensnennung steht im Infofeld und
+  unten rechts auf großen Bildschirmen.
+- Die Maße des Saturnrings (C-Ring innen bis A-Ring außen) sind aus den Radien in
+  Kilometern berechnet, siehe `src/data/bodies.ts`.
 
 ## Lizenz
 

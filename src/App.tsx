@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { planets } from './data/bodies';
-import { SolarCanvas } from './scene2d/SolarCanvas';
+import { useEffect } from 'react';
+import { planets, TEXTURE_CREDIT } from './data/bodies';
+import { SolarCanvas } from './scene/SolarCanvas';
+import { useSim } from './store';
 import { Controls } from './ui/Controls';
 import { InfoPanel } from './ui/InfoPanel';
+import { LoadingOverlay } from './ui/LoadingOverlay';
 import { PlanetList } from './ui/PlanetList';
 
 const SAMMLUNG = {
@@ -12,16 +14,15 @@ const SAMMLUNG = {
 } as const;
 
 export default function App() {
-  const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState(1);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const playing = useSim((s) => s.playing);
+  const speed = useSim((s) => s.speed);
+  const selectedId = useSim((s) => s.selectedId);
+  const { togglePlaying, setSpeed, select } = useSim.getState();
   const selected = planets.find((p) => p.id === selectedId) ?? null;
-
-  const togglePlaying = useCallback(() => setPlaying((p) => !p), []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedId(null);
+      if (event.key === 'Escape') useSim.getState().select(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -53,26 +54,25 @@ export default function App() {
         </h1>
         <p className="mt-1 text-xs text-gray-400 md:text-sm">
           <span className="hidden sm:inline">
-            Klicke auf einen Planeten, um mehr zu erfahren ·{' '}
+            Klicke auf einen Planeten · Ziehen dreht, Mausrad zoomt ·{' '}
           </span>
           Abstände und Größen nicht maßstabsgetreu
         </p>
       </header>
 
       <main className="relative flex-1">
-        <div className="absolute inset-0">
-          <SolarCanvas
-            planets={planets}
-            playing={playing}
-            speed={speed}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+        <div
+          className="absolute inset-0"
+          role="img"
+          aria-label="3D-Ansicht des Sonnensystems. Planeten lassen sich auch über die Planetenliste auswählen."
+        >
+          <SolarCanvas />
         </div>
+        <LoadingOverlay />
 
-        <PlanetList planets={planets} selectedId={selectedId} onSelect={setSelectedId} />
+        <PlanetList planets={planets} selectedId={selectedId} onSelect={select} />
 
-        {selected && <InfoPanel planet={selected} onClose={() => setSelectedId(null)} />}
+        {selected && <InfoPanel planet={selected} onClose={() => select(null)} />}
 
         <Controls
           playing={playing}
@@ -80,6 +80,17 @@ export default function App() {
           speed={speed}
           onSpeedChange={setSpeed}
         />
+
+        <p className="absolute right-3 bottom-2 z-10 hidden text-[10px] text-gray-500 lg:block">
+          Texturen:{' '}
+          <a href={TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+            {TEXTURE_CREDIT.name}
+          </a>
+          ,{' '}
+          <a href={TEXTURE_CREDIT.licenseUrl} className="underline hover:text-gray-300">
+            {TEXTURE_CREDIT.license}
+          </a>
+        </p>
       </main>
     </div>
   );

@@ -10,13 +10,30 @@ export const FACT_SHEET = {
   asOf: '2026-11-13',
 } as const;
 
+/** Texturen: Solar System Scope, CC BY 4.0. Die Dateien liegen in public/textures/. */
+export const TEXTURE_CREDIT = {
+  name: 'Solar System Scope',
+  url: 'https://www.solarsystemscope.com/textures/',
+  license: 'CC BY 4.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+} as const;
+
+export interface RingDisplay {
+  texture: string;
+  /** Innen- und Außenkante in Vielfachen des Planetenradius. */
+  innerRadius: number;
+  outerRadius: number;
+}
+
 export interface PlanetDisplay {
-  /** Radius des Planeten in Darstellungseinheiten (vor dem Skalieren auf die Bildschirmgröße). */
+  /** Radius des Planeten in Darstellungseinheiten. Nicht maßstabsgetreu. */
   radius: number;
   /** Bahnradius in Darstellungseinheiten. Nicht maßstabsgetreu. */
   orbitRadius: number;
+  /** Farbe für Liste, Infofeld und Ersatzdarstellung, solange die Textur lädt. */
   color: string;
-  ringColor?: string;
+  texture: string;
+  ring?: RingDisplay;
 }
 
 export interface Planet {
@@ -52,7 +69,7 @@ export const planets: readonly Planet[] = [
     moons: 0,
     description:
       'Der kleinste Planet und der sonnennächste. Er hat praktisch keine Atmosphäre und extreme Temperaturschwankungen.',
-    display: { radius: 4, orbitRadius: 60, color: '#b5b5b5' },
+    display: { radius: 4, orbitRadius: 60, color: '#b5b5b5', texture: '2k_mercury.jpg' },
   },
   {
     id: 'venus',
@@ -67,7 +84,7 @@ export const planets: readonly Planet[] = [
     moons: 0,
     description:
       'Der heißeste Planet mit einer dichten Atmosphäre aus CO₂. Sie dreht sich rückwärts und so langsam, dass eine Drehung länger dauert als ein Umlauf um die Sonne.',
-    display: { radius: 7, orbitRadius: 95, color: '#e8cda0' },
+    display: { radius: 7, orbitRadius: 95, color: '#e8cda0', texture: '2k_venus_atmosphere.jpg' },
   },
   {
     id: 'earth',
@@ -81,7 +98,7 @@ export const planets: readonly Planet[] = [
     meanTemperatureC: 15,
     moons: 1,
     description: 'Unser Heimatplanet. Der einzige bekannte Planet mit flüssigem Wasser und Leben.',
-    display: { radius: 8, orbitRadius: 135, color: '#4fa4e8' },
+    display: { radius: 8, orbitRadius: 135, color: '#4fa4e8', texture: '2k_earth_daymap.jpg' },
   },
   {
     id: 'mars',
@@ -96,7 +113,7 @@ export const planets: readonly Planet[] = [
     moons: 2,
     description:
       'Der „Rote Planet“ mit der höchsten Erhebung im Sonnensystem, dem Vulkan Olympus Mons.',
-    display: { radius: 6, orbitRadius: 175, color: '#e07040' },
+    display: { radius: 6, orbitRadius: 175, color: '#e07040', texture: '2k_mars.jpg' },
   },
   {
     id: 'jupiter',
@@ -111,7 +128,7 @@ export const planets: readonly Planet[] = [
     moons: 95,
     description:
       'Der größte Planet. Sein Großer Roter Fleck ist ein Sturm, der seit über 300 Jahren tobt.',
-    display: { radius: 18, orbitRadius: 240, color: '#c8a060' },
+    display: { radius: 18, orbitRadius: 240, color: '#c8a060', texture: '2k_jupiter.jpg' },
   },
   {
     id: 'saturn',
@@ -125,7 +142,14 @@ export const planets: readonly Planet[] = [
     meanTemperatureC: -140,
     moons: 274,
     description: 'Bekannt für sein beeindruckendes Ringsystem aus Eis und Gestein.',
-    display: { radius: 15, orbitRadius: 310, color: '#e8d088', ringColor: '#d4b86a' },
+    display: {
+      radius: 15,
+      orbitRadius: 310,
+      color: '#e8d088',
+      texture: '2k_saturn.jpg',
+      // C-Ring innen 74.658 km, A-Ring außen 136.775 km, Äquatorradius 60.268 km
+      ring: { texture: '2k_saturn_ring_alpha.png', innerRadius: 1.239, outerRadius: 2.269 },
+    },
   },
   {
     id: 'uranus',
@@ -139,7 +163,7 @@ export const planets: readonly Planet[] = [
     meanTemperatureC: -195,
     moons: 28,
     description: 'Ein Eisriese, der auf der Seite liegt: Seine Achse ist um fast 98° geneigt.',
-    display: { radius: 11, orbitRadius: 370, color: '#7de0e0' },
+    display: { radius: 11, orbitRadius: 370, color: '#7de0e0', texture: '2k_uranus.jpg' },
   },
   {
     id: 'neptune',
@@ -153,16 +177,20 @@ export const planets: readonly Planet[] = [
     meanTemperatureC: -200,
     moons: 16,
     description: 'Der äußerste Planet mit den stärksten Winden im Sonnensystem, bis zu 2.100 km/h.',
-    display: { radius: 10, orbitRadius: 420, color: '#4060e0' },
+    display: { radius: 10, orbitRadius: 420, color: '#4060e0', texture: '2k_neptune.jpg' },
   },
 ];
 
-/** Ringe ragen so weit über den Planetenradius hinaus (Darstellungseinheiten). */
-export const RING_EXTENT = 10;
+export const sun = {
+  name: 'Sonne',
+  display: { radius: 25, texture: '2k_sun.jpg' },
+} as const;
+
+export const MILKY_WAY_TEXTURE = '2k_stars_milky_way.jpg';
 
 /** Größte Ausdehnung des Systems in Darstellungseinheiten, inklusive Planet und Ring. */
 export const SYSTEM_EXTENT = Math.max(
   ...planets.map(
-    (p) => p.display.orbitRadius + p.display.radius + (p.display.ringColor ? RING_EXTENT : 0),
+    (p) => p.display.orbitRadius + p.display.radius * (p.display.ring?.outerRadius ?? 1),
   ),
 );

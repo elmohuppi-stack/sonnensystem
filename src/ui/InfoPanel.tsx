@@ -1,4 +1,4 @@
-import { FACT_SHEET, type Planet } from '../data/bodies';
+import { FACT_SHEET, type Planet, TEXTURE_CREDIT } from '../data/bodies';
 import { lightenColor } from './color';
 import {
   formatKm,
@@ -89,6 +89,25 @@ export function InfoPanel({ planet, onClose }: InfoPanelProps) {
         >
           {FACT_SHEET.name}
         </a>
+        {' · Textur: '}
+        <a
+          href={TEXTURE_CREDIT.url}
+          target="_blank"
+          rel="noreferrer"
+          className="underline hover:text-gray-300"
+        >
+          {TEXTURE_CREDIT.name}
+        </a>{' '}
+        (
+        <a
+          href={TEXTURE_CREDIT.licenseUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="underline hover:text-gray-300"
+        >
+          {TEXTURE_CREDIT.license}
+        </a>
+        )
       </p>
     </aside>
   );
