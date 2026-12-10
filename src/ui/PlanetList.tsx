@@ -1,8 +1,15 @@
-import type { Planet } from '../data/bodies';
+import type { HelioBody } from '../data/bodies';
 import { type Moon, moons } from '../data/moons';
 
+const HINT: Record<HelioBody['kind'], string | undefined> = {
+  planet: undefined,
+  dwarf: 'Zwergplanet',
+  asteroid: 'Asteroid',
+};
+
 interface PlanetListProps {
-  planets: readonly Planet[];
+  /** Nach Sonnenabstand sortiert. */
+  planets: readonly HelioBody[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -17,11 +24,11 @@ export function PlanetList({ planets, selectedId, onSelect }: PlanetListProps) {
 
   return (
     <nav
-      aria-label="Planeten und Monde"
-      className="w-full rounded-xl border border-white/10 bg-black/50 p-1.5 backdrop-blur-md md:w-auto md:p-3"
+      aria-label="Himmelskörper"
+      className="w-full rounded-xl border border-white/10 bg-black/50 p-1.5 backdrop-blur-md md:max-h-[calc(100dvh-16rem)] md:w-auto md:overflow-y-auto md:p-3"
     >
       <h2 className="mb-2 hidden px-1 text-xs tracking-wider text-gray-400 uppercase md:block">
-        Planeten
+        Himmelskörper
       </h2>
       <ul className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
         {planets.map((planet) => {
@@ -32,7 +39,7 @@ export function PlanetList({ planets, selectedId, onSelect }: PlanetListProps) {
                 body={planet}
                 selected={planet.id === selectedId}
                 onSelect={onSelect}
-                hint={planet.kind === 'dwarf' ? 'Zwergplanet' : undefined}
+                hint={HINT[planet.kind]}
               />
               {own.length > 0 && (
                 <ul aria-label={`Monde: ${planet.name}`} className="flex gap-1 md:flex-col md:pl-4">
@@ -63,7 +70,7 @@ function BodyButton({
   hint,
   small = false,
 }: {
-  body: Planet | Moon;
+  body: HelioBody | Moon;
   selected: boolean;
   onSelect: (id: string) => void;
   hint?: string;

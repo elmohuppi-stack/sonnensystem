@@ -81,7 +81,7 @@ austauschen lässt.
 **Was fehlt:** Monde von Mars, Saturn, Uranus und Neptun. Sie bekommen
 vereinfachte Kreisbahnen, angepasst an JPL Horizons (umgesetzt in Phase 3a). Kometen und
 Asteroiden rechnen wir aus Bahnelementen mit dem Zweikörperproblem
-(`src/sim/kepler.ts`).
+(`src/sim/kepler.ts`, umgesetzt in Phase 3b).
 
 ### Weitere Bausteine
 
@@ -368,11 +368,50 @@ In drei Schritten, jeder für sich lieferbar.
   wenige Millionstel Einheiten nahe kommt.
 - **Datenmenge:** JS 1,44 MB (412 KB gzip), Texturen 5,3 MB (+0,8 MB).
 
-#### Phase 3b – Gürtel
+#### Phase 3b – Gürtel ✅ umgesetzt am 10.12.2026
 
-- [ ] Asteroidengürtel als `InstancedMesh` mit 5.000 bis 20.000 Körpern,
-      Ceres und Vesta hervorgehoben
-- [ ] Kuipergürtel, Eris, Haumea, Makemake
+- [x] Asteroidengürtel mit 5.000 bis 20.000 Körpern, Ceres und Vesta
+      hervorgehoben
+- [x] Kuipergürtel, Eris, Haumea, Makemake
+
+**Ergebnis und Abweichungen**
+
+- **Echte Körper statt Zufallspunkte:** 32.953 Bahnen aus der JPL Small-Body
+  Database (`scripts/fetch-small-bodies.py`): 20.172 Hauptgürtel (Helligkeit
+  H < 14, innen H < 15), 4.511 Jupiter-Trojaner (H < 14) und 8.270
+  transneptunische Objekte (a < 150 AE). Sie liegen kompakt in
+  `public/data/small-bodies.bin` (494 KB, 15 Byte pro Körper) und werden erst
+  nach dem Start nachgeladen.
+- **Shader statt `InstancedMesh`:** Ein einziges `Points`-Objekt; die Position
+  rechnet der Vertex-Shader per Kepler-Gleichung aus den Bahnelementen und bildet
+  sie mit denselben Stützstellen wie `layout.ts` auf den Maßstab ab. Die CPU tut
+  pro Frame nichts. `src/sim/belt.ts` rechnet dasselbe in TypeScript für die
+  Tests. Die Trojaner laufen mit Jupiters mittlerer Bewegung, sonst drifteten
+  die Schwärme über die Jahrhunderte von L4 und L5 weg; ein Test prüft, dass sie
+  1600, 2026 und 2400 bei ±60° von Jupiter liegen.
+- **Ceres, Vesta, Eris, Haumea und Makemake** sind eigene Körper wie die
+  Planeten, mit Bahn, Infofeld und Listeneintrag. Ihre Bahnelemente sind an
+  JPL Horizons von 1600 bis 2400 angepasst (`scripts/fit-small-bodies.py`):
+  Die oskulierenden Elemente aus der SBDB lagen bei Ceres um bis zu 39°
+  daneben. Fehler jetzt: Ceres 1,1°, Vesta 0,7°, Haumea 0,2°, Makemake 0,07°,
+  Eris 0,01°. Die Referenzwerte liegen in `src/sim/fixtures/horizons-small.json`.
+- **Form und Drehung:** Pole und Drehwinkel nach IAU für Ceres (Neigung 4°) und
+  Vesta (27,5°); die übrigen drehen sich senkrecht zu ihrer Bahn. Vesta und
+  Haumea sind Ellipsoide, Haumea mit ihrem Ring. Eris dreht sich in 15,8 Tagen,
+  gebunden an ihren Mond Dysnomia (der nicht gezeigt wird).
+- **Texturen (1K):** Ceres und Vesta aus den Karten der Dawn-Mission
+  (NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, USGS), Lücken an den Polen aufgefüllt.
+  Eris, Haumea und Makemake sind einfarbig, weil es keine Karten gibt.
+- **Oberfläche:** Die Liste heißt jetzt „Himmelskörper“, ist nach Abstand zur
+  Sonne sortiert und scrollt auf kleinen Bildschirmen. Das Infofeld zeigt bei
+  den neuen Körpern die Entdeckung statt der Temperatur.
+- **Bahnlinien aus der Nähe:** Nicht gewählte Bahnen sind gestrichelt. Vom
+  Kuipergürtel aus sieht man die Bahnen von Neptun, Pluto, Makemake und Eris
+  deshalb als parallele Striche im Hintergrund. Das ist so gewollt.
+- **Neu:** `@types/node` als Entwicklungsabhängigkeit, nur für den Test, der die
+  Binärdatei liest.
+- **Datenmenge:** JS 1,45 MB (416 KB gzip), Texturen 5,6 MB (+0,3 MB), dazu
+  0,5 MB Gürteldaten. In Headless-Chrome 60 fps, auch mit allen Gürteln.
 
 #### Phase 3c – Komet und Suche
 

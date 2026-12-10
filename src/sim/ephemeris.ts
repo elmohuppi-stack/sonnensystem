@@ -16,10 +16,13 @@ import {
   type JupiterMoonsInfo,
   MakeTime,
   RotateVector,
+  Rotation_ECL_EQJ,
   Rotation_EQJ_ECL,
   RotationAxis,
   Vector,
 } from 'astronomy-engine';
+import { type Pole, smallBodyById } from '../data/smallBodies';
+import { keplerPosition, orbitNormal } from './kepler';
 
 export interface Vec3 {
   x: number;
@@ -40,6 +43,11 @@ const BODIES: Record<string, Body> = {
   pluto: Body.Pluto,
 };
 
+/** Zwergplaneten und Asteroiden, die astronomy-engine nicht kennt (data/smallBodies.ts). */
+export function isKeplerBody(id: string): boolean {
+  return smallBodyById.has(id);
+}
+
 function body(id: string): Body {
   const b = BODIES[id];
   if (!b) throw new Error(`Unbekannter Himmelskörper: ${id}`);
@@ -59,6 +67,8 @@ export function eclipticToScene(v: Vec3, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3
 
 /** Heliozentrische Position in AE, Ekliptik J2000. `ut`: Tage seit J2000. */
 export function helioEcliptic(id: string, ut: number, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
+  const small = smallBodyById.get(id);
+  if (small) return keplerPosition(small.orbit, ut, out);
   const v = RotateVector(EQJ_TO_ECL, HelioVector(body(id), MakeTime(ut)));
   out.x = v.x;
   out.y = v.y;
@@ -100,6 +110,52 @@ export interface Orientation {
   spin: number;
 }
 
+const ECL_TO_EQJ = Rotation_ECL_EQJ();
+const poles = new Map<string, Pole>();
+
+/**
+ * Pol eines Kleinkörpers. Ohne bekannten Pol steht die Achse senkrecht auf der Bahn;
+ * der Nullmeridian ist dann willkürlich, man sieht ohnehin keine Karte.
+ */
+function poleOf(id: string): Pole | undefined {
+  const small = smallBodyById.get(id);
+  if (!small) return undefined;
+  if (small.pole) return small.pole;
+  let pole = poles.get(id);
+  if (!pole) {
+    const n = orbitNormal(small.orbit);
+    const q = RotateVector(ECL_TO_EQJ, new Vector(n.x, n.y, n.z, MakeTime(0)));
+    pole = {
+      ra: ((Math.atan2(q.y, q.x) * 180) / Math.PI + 360) % 360,
+      dec: (Math.asin(q.z) * 180) / Math.PI,
+      w0: 0,
+    };
+    poles.set(id, pole);
+  }
+  return pole;
+}
+
+/** Wie `RotationAxis` von astronomy-engine, auch für Kleinkörper. */
+function rotationAxis(id: string, ut: number): AxisInfo {
+  const small = smallBodyById.get(id);
+  const pole = poleOf(id);
+  if (!small || !pole) return RotationAxis(body(id), MakeTime(ut));
+  const ra = (pole.ra * Math.PI) / 180;
+  const dec = (pole.dec * Math.PI) / 180;
+  const wdot = (360 * 24) / small.rotationPeriodHours;
+  return {
+    ra: pole.ra / 15,
+    dec: pole.dec,
+    spin: (((pole.w0 + wdot * ut) % 360) + 360) % 360,
+    north: new Vector(
+      Math.cos(dec) * Math.cos(ra),
+      Math.cos(dec) * Math.sin(ra),
+      Math.sin(dec),
+      MakeTime(ut),
+    ),
+  };
+}
+
 function toScene(x: number, y: number, z: number, axis: AxisInfo, out: Vec3): Vec3 {
   return eclipticToScene(RotateVector(EQJ_TO_ECL, new Vector(x, y, z, axis.north.t)), out);
 }
@@ -115,7 +171,7 @@ export function orientation(id: string, ut: number, out?: Orientation): Orientat
     zAxis: { x: 0, y: 0, z: 0 },
     spin: 0,
   };
-  const axis = RotationAxis(body(id), MakeTime(ut));
+  const axis = rotationAxis(id, ut);
   const ra = (axis.ra * 15 * Math.PI) / 180;
   const n = axis.north;
   // Knoten (Länge 0° bei W = 0) und Nordpol im EQJ-System, dazu Länge 90° Ost = Nord × Knoten
@@ -142,8 +198,8 @@ const spinDirections = new Map<string, 1 | -1>();
 export function spinDirection(id: string): 1 | -1 {
   let direction = spinDirections.get(id);
   if (direction === undefined) {
-    const a = RotationAxis(body(id), MakeTime(0)).spin;
-    const b = RotationAxis(body(id), MakeTime(0.01)).spin;
+    const a = rotationAxis(id, 0).spin;
+    const b = rotationAxis(id, 0.01).spin;
     const delta = ((b - a + 540) % 360) - 180;
     direction = delta >= 0 ? 1 : -1;
     spinDirections.set(id, direction);

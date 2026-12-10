@@ -10,8 +10,6 @@ interface RingProps {
 
 /** Ring in der Äquatorebene. Die Textur ist ein Streifen von innen nach außen. */
 export function Ring({ ring, planetRadius }: RingProps) {
-  const map = useColorTexture(ring.texture);
-
   const geometry = useMemo(() => {
     const inner = planetRadius * ring.innerRadius;
     const outer = planetRadius * ring.outerRadius;
@@ -34,7 +32,22 @@ export function Ring({ ring, planetRadius }: RingProps) {
   return (
     <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]}>
       {/* Unbeleuchtet: Die Sonne steht in der Bahnebene und würde den Ring nur streifen. */}
-      <meshBasicMaterial map={map} transparent side={DoubleSide} depthWrite={false} />
+      {ring.texture ? (
+        <TexturedRingMaterial texture={ring.texture} />
+      ) : (
+        <meshBasicMaterial
+          color={ring.color ?? 'white'}
+          opacity={ring.opacity ?? 0.5}
+          transparent
+          side={DoubleSide}
+          depthWrite={false}
+        />
+      )}
     </mesh>
   );
+}
+
+function TexturedRingMaterial({ texture }: { texture: string }) {
+  const map = useColorTexture(texture);
+  return <meshBasicMaterial map={map} transparent side={DoubleSide} depthWrite={false} />;
 }

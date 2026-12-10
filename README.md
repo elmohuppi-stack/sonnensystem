@@ -3,9 +3,9 @@
 Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
 > **Stand:** Echte Positionen zu jedem Datum zwischen 1600 und 2400, drei
-> Maßstäbe, Pluto und die neun großen Monde (Phase 3a). Wie es weitergeht,
-> steht in [PLAN.md](PLAN.md): als Nächstes Asteroiden- und Kuipergürtel, dann
-> Komet Halley und eine Suche.
+> Maßstäbe, Pluto, die neun großen Monde, Asteroiden- und Kuipergürtel mit
+> Ceres, Vesta, Eris, Haumea und Makemake (Phase 3b). Wie es weitergeht, steht
+> in [PLAN.md](PLAN.md): als Nächstes Komet Halley und eine Suche.
 
 ## Funktionen
 
@@ -15,9 +15,17 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   und Triton, jeder an seiner echten Position. Sie zeigen ihrem Planeten immer
   dieselbe Seite, und sie erscheinen mit ihren Bahnen, sobald man sich einem
   Planeten nähert. In der Liste stehen sie unter dem gewählten Planeten.
+- **Gürtel:** rund 33.000 echte Asteroiden und transneptunische Objekte, jedes
+  auf seiner eigenen Bahn: der Hauptgürtel zwischen Mars und Jupiter, die
+  Trojaner-Schwärme 60° vor und hinter Jupiter und der Kuipergürtel jenseits
+  von Neptun.
+- **Zwergplaneten und Asteroiden:** Ceres und Vesta mit den Karten der Sonde
+  Dawn, dazu Eris, Haumea (eiförmig, mit Ring) und Makemake, jeweils mit Bahn
+  und Infofeld.
 - **Echte Positionen:** Jeder Körper steht dort, wo er zum angezeigten Datum
-  wirklich steht, auf seiner echten, elliptischen und geneigten Bahn. Die Werte
-  stimmen mit JPL Horizons auf besser als 0,01 % überein.
+  wirklich steht, auf seiner echten, elliptischen und geneigten Bahn. Bei den
+  Planeten stimmen die Werte mit JPL Horizons auf besser als 0,01 % überein,
+  bei Ceres und den anderen neuen Körpern auf etwa 1° oder besser.
 - **Echte Ausrichtung:** Achsneigung und Drehwinkel nach IAU. Bei Echtzeit sieht
   man, über welchem Ort der Erde gerade die Sonne steht. Uranus liegt auf der
   Seite, Venus dreht sich rückwärts, Saturn trägt seinen Ring in den echten
@@ -35,7 +43,9 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 - Ein Klick auf einen Körper oder ein Eintrag in der Liste lässt die Kamera zu
   ihm fliegen und ihm folgen. Dazu öffnet sich ein Infofeld: Durchmesser,
   Entfernung zur Sonne, Umlaufzeit, Eigendrehung, Mitteltemperatur und Zahl der
-  Monde, bei Monden Abstand zum Planeten und Entdeckung. Escape, ein Klick ins Leere oder das ✕ führen zurück zur Übersicht.
+  Monde, bei Monden Abstand zum Planeten und Entdeckung, bei Zwergplaneten und
+  Asteroiden die Entdeckung statt der Temperatur. Escape, ein Klick ins Leere
+  oder das ✕ führen zurück zur Übersicht.
 - Auf dem Handy ist die Liste eine waagerechte Leiste, und der gewählte Körper
   steht oberhalb des Infofelds.
 - Auf schwachen Geräten schaltet sich das Leuchten der Sonne ab, und die
@@ -91,10 +101,13 @@ hier nennen.
 src/
   data/bodies.ts      Daten von Sonne, Planeten und Pluto, Texturen, Quellen
   data/moons.ts       Daten der Monde
+  data/smallBodies.ts Ceres, Vesta, Eris, Haumea, Makemake mit angepassten Bahnen
   sim/                Rechenkern ohne React und Three.js
     clock.ts            Datum (Tage seit J2000), Tempo, erlaubter Zeitraum
     ephemeris.ts        Positionen, Bahnen und Ausrichtung aus astronomy-engine,
                         dazu angepasste Bahnen für Titan, Triton, Phobos, Deimos
+    kepler.ts           Positionen aus Bahnelementen (Zweikörperproblem)
+    belt.ts             Liest die Gürteldaten und rechnet wie der Shader
     rotation.ts         Eigendrehung für die Anzeige
     fixtures/           Referenzwerte von JPL Horizons für die Tests
   scene/              3D-Szene (React Three Fiber)
@@ -102,15 +115,20 @@ src/
     camera.ts           Kameraabstände und Anflug, ohne Three.js gerechnet
     world.ts            Zustand pro Frame und schwebender Ursprung
     SimClock.tsx        Rechnet jedes Frame Datum, Maßstab und Positionen
+    Belts.tsx           Gürtel als Punkte, Positionen im Vertex-Shader
     …                   Sonne, Planeten, Monde, Ring, Bahnen, Kamera, Effekte
   ui/                 Oberfläche: Zeitleiste, Maßstab, Infofeld, Liste, Ladeanzeige
   store.ts            Gemeinsamer Zustand (zustand) und Simulationsdatum
   App.tsx             Setzt alles zusammen
-public/textures/      Texturen (2K, Monde 1K)
+public/textures/      Texturen (2K, Monde, Ceres und Vesta 1K)
+public/data/          Bahnen der Gürtelkörper (small-bodies.bin, 15 Byte je Körper)
 scripts/
-  to-games.sh           Build in die Spielesammlung kopieren
-  fetch-moon-vectors.py Referenzwerte der Monde von JPL Horizons holen
-  fit-moons.py          Kreisbahnen der Monde an JPL Horizons anpassen
+  to-games.sh                 Build in die Spielesammlung kopieren
+  fetch-moon-vectors.py       Referenzwerte der Monde von JPL Horizons holen
+  fit-moons.py                Kreisbahnen der Monde an JPL Horizons anpassen
+  fetch-small-bodies.py       Gürtelkörper aus der JPL Small-Body Database holen
+  fetch-small-body-vectors.py Referenzwerte für Ceres und Co. von JPL Horizons holen
+  fit-small-bodies.py         Bahnelemente von Ceres und Co. an Horizons anpassen
 ```
 
 Vier Regeln halten den Code übersichtlich:
@@ -146,6 +164,11 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   Phobos und Deimos fehlen in astronomy-engine; ihre Kreisbahnen sind an Horizons
   angepasst.
 - Bahnen und Radien der Monde: [JPL Solar System Dynamics](https://ssd.jpl.nasa.gov/sats/phys_par/).
+- Gürtel, Zwergplaneten und Asteroiden: Bahnen und Maße aus der
+  [JPL Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_query.html).
+  Für Ceres, Vesta, Eris, Haumea und Makemake sind die Bahnelemente an Horizons
+  von 1600 bis 2400 angepasst, weil die Elemente zu einem einzelnen Datum über
+  Jahrhunderte um bis zu 39° abweichen.
 - Die Texturen stammen von
   [Solar System Scope](https://www.solarsystemscope.com/textures/) und stehen
   unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sie liegen
@@ -160,6 +183,11 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
   1024 × 512 Pixel verkleinert. Lücken an den Polen sind aufgefüllt; bei Triton,
   dessen Norden Voyager 2 nie gesehen hat, mit einem neutralen Ton. Titan, Phobos
   und Deimos sind einfarbig.
+- Ceres und Vesta: Karten der Mission Dawn
+  (NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, über
+  [USGS Astrogeology](https://astrogeology.usgs.gov/search)), auf
+  1024 × 512 Pixel verkleinert, Lücken an den Polen aufgefüllt. Eris, Haumea und
+  Makemake sind einfarbig, weil es von ihnen keine Karten gibt.
 - Die Namensnennung steht im Infofeld und unten rechts auf großen Bildschirmen.
 - Die Maße des Saturnrings (C-Ring innen bis A-Ring außen) sind aus den Radien in
   Kilometern berechnet, siehe `src/data/bodies.ts`.

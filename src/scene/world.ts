@@ -10,6 +10,7 @@
  */
 import { planets } from '../data/bodies';
 import { moons } from '../data/moons';
+import { smallBodies } from '../data/smallBodies';
 import { helioEcliptic, moonOffsetEcliptic, type Vec3 } from '../sim/ephemeris';
 import {
   moonExtent,
@@ -51,6 +52,13 @@ export const world = {
           { au: zero(), pos: zero(), radius: planetRadius(p, 0), extent: planetExtent(p, 0) },
         ] as const,
     ),
+    ...smallBodies.map(
+      (b) =>
+        [
+          b.id,
+          { au: zero(), pos: zero(), radius: planetRadius(b, 0), extent: planetExtent(b, 0) },
+        ] as const,
+    ),
     ...moons.map(
       (m) =>
         [
@@ -71,7 +79,7 @@ export function updateWorld(ut: number, mode: ScaleMode, nowMs: number) {
   const level = scaleLevelAt(world.transition, nowMs);
   world.level = level;
   world.sunRadius = sunRadius(level);
-  for (const planet of planets) {
+  for (const planet of [...planets, ...smallBodies]) {
     const frame = world.bodies.get(planet.id);
     if (!frame) continue;
     helioEcliptic(planet.id, ut, frame.au);

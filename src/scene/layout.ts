@@ -12,8 +12,9 @@
  * Übergänge laufen über eine Zahl zwischen 0 und 2. Schön → Echte Größen führt also
  * über Echte Abstände: erst wandern die Planeten nach außen, dann schrumpfen sie.
  */
-import { AU_KM, type Planet, planets, sun } from '../data/bodies';
+import { AU_KM, type HelioBody, planets, sun } from '../data/bodies';
 import { type Moon, moons } from '../data/moons';
+import { smallBodies } from '../data/smallBodies';
 import { eclipticToScene, type Vec3 } from '../sim/ephemeris';
 import { easeInOutCubic } from './camera';
 
@@ -42,7 +43,7 @@ export const SCENE_UNITS_PER_AU = 10;
 export const ABSTAND_SIZE_FACTOR = 0.5;
 
 /** Mittlere Entfernung zur Sonne in AE. */
-export function meanDistanceAu(planet: Planet): number {
+export function meanDistanceAu(planet: HelioBody): number {
   return (planet.distanceFromSunMioKm * 1e6) / AU_KM;
 }
 
@@ -50,7 +51,7 @@ export function meanDistanceAu(planet: Planet): number {
  * Stützstellen für „Schön“: mittlere Entfernung in AE → Bahnradius aus den
  * Darstellungsdaten. Dazwischen linear, jenseits von Pluto mit der letzten Steigung.
  */
-const KNOTS: readonly (readonly [number, number])[] = [
+export const KNOTS: readonly (readonly [number, number])[] = [
   [0, 0],
   ...[...planets]
     .sort((a, b) => a.distanceFromSunMioKm - b.distanceFromSunMioKm)
@@ -99,13 +100,14 @@ function sizeAt(level: number, schoen: number, real: number): number {
 
 const kmToScene = (km: number) => (km / AU_KM) * SCENE_UNITS_PER_AU;
 
-export function planetRadius(planet: Planet, level: number): number {
+export function planetRadius(planet: HelioBody, level: number): number {
   return sizeAt(level, planet.display.radius * PLANET_SIZE_SCALE, kmToScene(planet.diameterKm / 2));
 }
 
-/** Radius inklusive Ring, für Kameraabstand und Trefferfläche. */
-export function planetExtent(planet: Planet, level: number): number {
-  return planetRadius(planet, level) * (planet.display.ring?.outerRadius ?? 1);
+/** Radius inklusive Ring und Verformung, für Kameraabstand und Trefferfläche. */
+export function planetExtent(planet: HelioBody, level: number): number {
+  const { ring, shape } = planet.display;
+  return planetRadius(planet, level) * Math.max(ring?.outerRadius ?? 1, ...(shape ?? [1]));
 }
 
 /**
@@ -148,17 +150,18 @@ export function moonScenePosition(
   return eclipticToScene(out, out);
 }
 
-const bodyById = new Map<string, Planet | Moon>([
+const bodyById = new Map<string, HelioBody | Moon>([
   ...planets.map((p) => [p.id, p] as const),
+  ...smallBodies.map((b) => [b.id, b] as const),
   ...moons.map((m) => [m.id, m] as const),
 ]);
 
-/** Planet oder Mond. */
-export function findBody(id: string): Planet | Moon | undefined {
+/** Planet, Zwergplanet, Asteroid oder Mond. */
+export function findBody(id: string): HelioBody | Moon | undefined {
   return bodyById.get(id);
 }
 
-export function bodyExtent(body: Planet | Moon, level: number): number {
+export function bodyExtent(body: HelioBody | Moon, level: number): number {
   return body.kind === 'moon' ? moonExtent(body, level) : planetExtent(body, level);
 }
 

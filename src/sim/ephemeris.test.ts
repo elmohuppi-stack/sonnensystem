@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { smallBodyById } from '../data/smallBodies';
 import { utFromMs } from './clock';
 import {
   eclipticToScene,
@@ -12,6 +13,8 @@ import {
 } from './ephemeris';
 import horizons from './fixtures/horizons.json';
 import horizonsMoons from './fixtures/horizons-moons.json';
+import horizonsSmall from './fixtures/horizons-small.json';
+import { orbitNormal } from './kepler';
 
 const JD_J2000 = 2451545.0;
 const length = (v: Vec3) => Math.hypot(v.x, v.y, v.z);
@@ -228,6 +231,51 @@ describe('Gebundene Rotation', () => {
         expect(x.z * y.x - x.x * y.z).toBeCloseTo(z.y, 9);
         expect(x.x * y.y - x.y * y.x).toBeCloseTo(z.z, 9);
       }
+    });
+  }
+});
+
+describe('Zwergplaneten und Asteroiden gegen JPL Horizons', () => {
+  const vectors = horizonsSmall.vectors as Record<
+    string,
+    { jd: number; x: number; y: number; z: number }[]
+  >;
+  // Angepasste Kepler-Bahnen (scripts/fit-small-bodies.py). Ceres und Vesta stört
+  // Jupiter; über 800 Jahre bleiben sie trotzdem auf gut 1° genau.
+  const limits: Record<string, number> = {
+    ceres: 1.5,
+    vesta: 1,
+    eris: 0.1,
+    haumea: 0.3,
+    makemake: 0.2,
+  };
+  for (const [id, limit] of Object.entries(limits)) {
+    it(`${id}: 1600 bis 2400 auf ${limit}° genau`, () => {
+      const rows = vectors[id] ?? [];
+      expect(rows.length).toBe(10);
+      for (const row of rows) {
+        const p = helioEcliptic(id, row.jd - JD_J2000);
+        expect(angleDeg(p, row), `${id} JD ${row.jd}`).toBeLessThan(limit);
+        expect(Math.abs(length(p) / length(row) - 1)).toBeLessThan(0.015);
+      }
+    });
+  }
+
+  // Achsneigung gegen die Bahn: Ceres 4°, Vesta 27,5° (aus dem IAU-Pol; oft wird
+  // rund 29° genannt). Ohne bekannten Pol steht die Achse senkrecht auf der Bahn.
+  for (const [id, tilt] of [
+    ['ceres', 4],
+    ['vesta', 27.5],
+    ['eris', 0],
+    ['haumea', 0],
+    ['makemake', 0],
+  ] as const) {
+    it(`${id}: Achse ${tilt}° gegen die Bahn geneigt`, () => {
+      const body = smallBodyById.get(id);
+      if (!body) throw new Error(id);
+      const normal = eclipticToScene(orbitNormal(body.orbit));
+      expect(angleDeg(orientation(id, 0).yAxis, normal)).toBeCloseTo(tilt, 0);
+      expect(spinDirection(id)).toBe(1);
     });
   }
 });

@@ -39,28 +39,42 @@ export const PLUTO_TEXTURE_CREDIT: Credit = {
 export const AU_KM = 149_597_870.7;
 
 export interface RingDisplay {
-  texture: string;
+  /** Streifen von innen nach außen. Ohne Textur: einfarbig in `color`. */
+  texture?: string;
+  color?: string;
+  opacity?: number;
   /** Innen- und Außenkante in Vielfachen des Planetenradius. */
   innerRadius: number;
   outerRadius: number;
 }
 
-export interface PlanetDisplay {
-  /** Radius des Planeten in Darstellungseinheiten. Nicht maßstabsgetreu. */
+/** Darstellung eines Körpers, der um die Sonne läuft. */
+export interface BodyDisplay {
+  /** Radius in Darstellungseinheiten. Nicht maßstabsgetreu. */
   radius: number;
-  /** Bahnradius in Darstellungseinheiten. Nicht maßstabsgetreu. */
-  orbitRadius: number;
   /** Farbe für Liste, Infofeld und Ersatzdarstellung, solange die Textur lädt. */
   color: string;
-  texture: string;
+  /** Ohne Textur: einfarbige Kugel. */
+  texture?: string;
   /** Nur nötig, wenn die Textur nicht von Solar System Scope stammt. */
   textureCredit?: Credit;
   ring?: RingDisplay;
+  /**
+   * Halbachsen relativ zum mittleren Radius: am Äquator (Länge 0° und 90°) und
+   * entlang der Drehachse. Nur für unförmige Körper wie Haumea.
+   */
+  shape?: readonly [number, number, number];
 }
 
-export type BodyKind = 'planet' | 'dwarf';
+export interface PlanetDisplay extends BodyDisplay {
+  /** Bahnradius in Darstellungseinheiten. Nicht maßstabsgetreu. */
+  orbitRadius: number;
+}
 
-export interface Planet {
+export type BodyKind = 'planet' | 'dwarf' | 'asteroid';
+
+/** Ein Körper, der um die Sonne läuft: Planet, Zwergplanet oder Asteroid. */
+export interface HelioBody {
   id: string;
   kind: BodyKind;
   name: string;
@@ -73,10 +87,18 @@ export interface Planet {
   /** Siderische Rotationsperiode in Stunden. Negativ heißt rückläufig. */
   rotationPeriodHours: number;
   /** Neigung der Rotationsachse gegen die Bahnebene in Grad. */
+  axialTiltDeg?: number;
+  meanTemperatureC?: number;
+  moons: number;
+  /** Nur bei Körpern, die erst mit dem Fernrohr gefunden wurden. */
+  discovery?: { year: number; by: string };
+  description: string;
+  display: BodyDisplay;
+}
+
+export interface Planet extends HelioBody {
   axialTiltDeg: number;
   meanTemperatureC: number;
-  moons: number;
-  description: string;
   /**
    * Darstellung im Maßstab „Schön“. Die Bahnradien sind so gewählt, dass sich Nachbarn
    * auch auf ihren echten, elliptischen Bahnen nicht berühren (siehe layout.test.ts).

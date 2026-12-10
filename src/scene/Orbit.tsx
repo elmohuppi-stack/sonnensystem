@@ -1,7 +1,7 @@
 import { Line } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { type ComponentRef, useMemo, useRef } from 'react';
-import type { Planet } from '../data/bodies';
+import type { HelioBody } from '../data/bodies';
 import { sampleOrbit } from '../sim/ephemeris';
 import { simTime, useSim } from '../store';
 import { scenePosition, systemRadius } from './layout';
@@ -26,7 +26,7 @@ const PLACEHOLDER: [number, number, number][] = [
  * Vielfaches des Planeten). Die Linie blendet deshalb aus, wenn die Kamera so nah ist,
  * dass man das sähe.
  */
-export function Orbit({ planet }: { planet: Planet }) {
+export function Orbit({ planet }: { planet: HelioBody }) {
   const line = useRef<ComponentRef<typeof Line>>(null);
   const highlighted = useSim((s) => s.hoveredId === planet.id || s.selectedId === planet.id);
   const state = useMemo(

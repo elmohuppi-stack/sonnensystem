@@ -12,8 +12,8 @@ import type { Moon as MoonData } from '../data/moons';
 import { useSim } from '../store';
 import { moonVisibility } from './moonVisibility';
 import { useMarkerGeometry } from './Planet';
+import { Surface } from './Surface';
 import { createMoonOrienter } from './spin';
-import { useColorTexture } from './textures';
 import { placeRelative, world } from './world';
 
 const HIT_FRACTION = 0.03;
@@ -103,17 +103,12 @@ export function Moon({ moon }: { moon: MoonData }) {
       <group ref={pole}>
         <mesh ref={body}>
           <sphereGeometry args={[1, 32, 16]} />
-          {moon.display.texture ? (
-            <TexturedSurface ref={material} texture={moon.display.texture} />
-          ) : (
-            <meshStandardMaterial
-              ref={material}
-              color={moon.display.color}
-              roughness={1}
-              metalness={0}
-              transparent
-            />
-          )}
+          <Surface
+            ref={material}
+            texture={moon.display.texture}
+            color={moon.display.color}
+            transparent
+          />
         </mesh>
       </group>
 
@@ -151,15 +146,4 @@ export function Moon({ moon }: { moon: MoonData }) {
       </group>
     </group>
   );
-}
-
-function TexturedSurface({
-  ref,
-  texture,
-}: {
-  ref: React.Ref<MeshStandardMaterial>;
-  texture: string;
-}) {
-  const map = useColorTexture(texture);
-  return <meshStandardMaterial ref={ref} map={map} roughness={1} metalness={0} transparent />;
 }

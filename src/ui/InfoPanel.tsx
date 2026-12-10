@@ -1,5 +1,13 @@
-import { type Credit, FACT_SHEET, type Planet, planets, TEXTURE_CREDIT } from '../data/bodies';
+import {
+  type Credit,
+  FACT_SHEET,
+  type HelioBody,
+  type Planet,
+  planets,
+  TEXTURE_CREDIT,
+} from '../data/bodies';
 import { MOON_DATA_SOURCE, type Moon } from '../data/moons';
+import { SBDB_SOURCE } from '../data/smallBodies';
 import { lightenColor } from './color';
 import {
   formatKm,
@@ -10,7 +18,7 @@ import {
 } from './format';
 
 interface InfoPanelProps {
-  body: Planet | Moon;
+  body: HelioBody | Moon;
   onClose: () => void;
 }
 
@@ -38,6 +46,7 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
             </h2>
             <p className="text-xs text-gray-400">
               {body.kind === 'dwarf' && 'Zwergplanet · '}
+              {body.kind === 'asteroid' && 'Asteroid · '}
               {parent && `Mond ${genitive(parent)} · `}
               <span lang="en">{body.nameEn}</span>
             </p>
@@ -65,7 +74,7 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
       )}
 
       <p className="mt-3 text-[11px] text-gray-500 sm:mt-4">
-        Quelle: <CreditLink credit={body.kind === 'moon' ? MOON_DATA_SOURCE : FACT_SHEET} />
+        Quelle: <CreditLink credit={sourceOf(body)} />
         {body.display.texture && (
           <>
             {' · Textur: '}
@@ -82,7 +91,13 @@ function genitive(planet: Planet): string {
   return planet.id === 'earth' ? 'der Erde' : `des ${planet.name}`;
 }
 
-function PlanetFacts({ planet }: { planet: Planet }) {
+/** Pluto steht im NASA Planetary Fact Sheet, die übrigen Kleinkörper in der SBDB. */
+function sourceOf(body: HelioBody | Moon): Credit {
+  if (body.kind === 'moon') return MOON_DATA_SOURCE;
+  return body.kind === 'planet' || body.id === 'pluto' ? FACT_SHEET : SBDB_SOURCE;
+}
+
+function PlanetFacts({ planet }: { planet: HelioBody }) {
   return (
     <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2">
       <InfoRow icon="📏" label="Durchmesser" value={formatKm(planet.diameterKm)} />
@@ -97,11 +112,21 @@ function PlanetFacts({ planet }: { planet: Planet }) {
         label="Eigendrehung"
         value={formatRotationPeriod(planet.rotationPeriodHours)}
       />
-      <InfoRow
-        icon="🌡️"
-        label="Mitteltemperatur"
-        value={formatTemperature(planet.meanTemperatureC)}
-      />
+      {planet.meanTemperatureC !== undefined ? (
+        <InfoRow
+          icon="🌡️"
+          label="Mitteltemperatur"
+          value={formatTemperature(planet.meanTemperatureC)}
+        />
+      ) : (
+        planet.discovery && (
+          <InfoRow
+            icon="🔭"
+            label="Entdeckt"
+            value={`${planet.discovery.year}, ${planet.discovery.by}`}
+          />
+        )
+      )}
       <InfoRow icon="🌙" label="Monde" value={String(planet.moons)} />
     </dl>
   );

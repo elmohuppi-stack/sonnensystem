@@ -2,11 +2,11 @@ import { Html, useCursor } from '@react-three/drei';
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { BufferGeometry, Float32BufferAttribute, type Group, type Mesh, Vector3 } from 'three';
-import type { Planet as PlanetData } from '../data/bodies';
+import type { HelioBody } from '../data/bodies';
 import { useSim } from '../store';
 import { Ring } from './Ring';
+import { Surface } from './Surface';
 import { createSpinner } from './spin';
-import { useColorTexture } from './textures';
 import { placeRelative, world } from './world';
 
 /** Trefferfläche: mindestens dieser Anteil des Kameraabstands, also ein paar Pixel. */
@@ -27,8 +27,7 @@ export function useMarkerGeometry() {
   );
 }
 
-export function Planet({ planet }: { planet: PlanetData }) {
-  const map = useColorTexture(planet.display.texture);
+export function Planet({ planet }: { planet: HelioBody }) {
   const root = useRef<Group>(null);
   const pole = useRef<Group>(null);
   const body = useRef<Mesh>(null);
@@ -46,6 +45,8 @@ export function Planet({ planet }: { planet: PlanetData }) {
     () => createSpinner(planet.id, planet.rotationPeriodHours),
     [planet.id, planet.rotationPeriodHours],
   );
+  const [ex, ey, polar] = planet.display.shape ?? [1, 1, 1];
+  const shape: [number, number, number] = [ex, polar, ey];
   useCursor(hovered);
   // Der ausgewählte Körper braucht keinen Namen im Bild; das Infofeld nennt ihn.
   const emphasized = hovered && !selected;
@@ -94,9 +95,10 @@ export function Planet({ planet }: { planet: PlanetData }) {
     <group ref={root}>
       {/* Echte Lage der Drehachse, Größe je nach Maßstab; Kugel und Ring haben Radius 1 */}
       <group ref={pole}>
-        <mesh ref={body}>
+        {/* Unförmige Körper wie Haumea: lange Achse am Äquator, sie dreht sich mit */}
+        <mesh ref={body} scale={shape}>
           <sphereGeometry args={[1, 48, 24]} />
-          <meshStandardMaterial map={map} roughness={1} metalness={0} />
+          <Surface texture={planet.display.texture} color={planet.display.color} />
         </mesh>
         {planet.display.ring && <Ring ring={planet.display.ring} planetRadius={1} />}
       </group>

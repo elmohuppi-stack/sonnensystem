@@ -3,7 +3,9 @@ import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
 import { planets } from '../data/bodies';
 import { moons } from '../data/moons';
+import { smallBodies } from '../data/smallBodies';
 import { useSim } from '../store';
+import { Belts } from './Belts';
 import { CameraRig } from './CameraRig';
 import { Effects } from './Effects';
 import { Moon } from './Moon';
@@ -43,12 +45,19 @@ export function SolarCanvas() {
         {planets.map((planet) => (
           <Planet key={planet.id} planet={planet} />
         ))}
+        {smallBodies.map((body) => (
+          <Planet key={body.id} planet={body} />
+        ))}
         {moons.map((moon) => (
           <Moon key={moon.id} moon={moon} />
         ))}
       </Suspense>
+      <Belts />
       {planets.map((planet) => (
         <Orbit key={planet.id} planet={planet} />
+      ))}
+      {smallBodies.map((body) => (
+        <Orbit key={body.id} planet={body} />
       ))}
       {moons.map((moon) => (
         <MoonOrbit key={moon.id} moon={moon} />

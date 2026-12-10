@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PLUTO_TEXTURE_CREDIT, planets, TEXTURE_CREDIT } from './data/bodies';
 import { USGS_TEXTURE_CREDIT } from './data/moons';
+import { DAWN_TEXTURE_CREDIT, smallBodies } from './data/smallBodies';
 import { findBody, type ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
 import { useSim } from './store';
@@ -15,6 +16,11 @@ const SAMMLUNG = {
   impressum: 'https://elmarhepp.de/impressum',
   datenschutz: '../../datenschutz.html',
 } as const;
+
+/** Planeten, Zwergplaneten und Asteroiden nach Sonnenabstand, für die Liste. */
+const LISTED = [...planets, ...smallBodies].sort(
+  (a, b) => a.distanceFromSunMioKm - b.distanceFromSunMioKm,
+);
 
 const SCALE_NOTE: Record<ScaleMode, string> = {
   schoen: 'Abstände gestaucht, Planeten vergrößert',
@@ -79,7 +85,7 @@ export default function App() {
         <LoadingOverlay />
 
         <div className="absolute inset-x-2 top-2 z-10 flex flex-col items-start gap-1.5 md:inset-x-auto md:top-4 md:left-4 md:gap-2">
-          <PlanetList planets={planets} selectedId={selectedId} onSelect={select} />
+          <PlanetList planets={LISTED} selectedId={selectedId} onSelect={select} />
           <ScaleSwitch mode={scaleMode} onChange={setScaleMode} />
         </div>
 
@@ -103,6 +109,10 @@ export default function App() {
           {' · Monde: '}
           <a href={USGS_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
             {USGS_TEXTURE_CREDIT.name}
+          </a>
+          {' · Ceres, Vesta: '}
+          <a href={DAWN_TEXTURE_CREDIT.url} className="underline hover:text-gray-300">
+            NASA/Dawn
           </a>
         </p>
       </main>
