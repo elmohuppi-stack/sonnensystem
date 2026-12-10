@@ -159,27 +159,44 @@ scripts/             Datenabruf (JPL), Texturen verkleinern
 
 ## 3. Phasen
 
-### Phase 0 – Fundament
+### Phase 0 – Fundament ✅ erledigt am 10.12.2026
 
 Ziel: ein sauberes Projekt auf aktuellem Stand. Die App sieht noch aus wie heute.
 
-- [ ] Vorlagenreste aus `index.html` entfernen: `lang="de"`, echter Titel, kein
-      Font Awesome, keine Sandbox-Skripte, Einstieg `main.tsx`
-- [ ] `package.json`: Namen ändern, ungenutzte Pakete entfernen, Skripte für
+- [x] Vorlagenreste aus `index.html` entfernen: `lang="de"`, echter Titel, kein
+      Font Awesome, keine Sandbox-Skripte, Einstieg `main.tsx`, Favicon
+- [x] `package.json`: Namen ändern, ungenutzte Pakete entfernen, Skripte für
       `lint`, `format`, `test` und `preview` ergänzen
-- [ ] Auf React 19.3, Vite 8, TypeScript 7 und Tailwind 4.3 aktualisieren,
+- [x] Auf React 19.3, Vite 8, TypeScript 7 und Tailwind 4.3 aktualisieren,
       `StrictMode` einschalten
-- [ ] Biome und Vitest einrichten
-- [ ] Ordnerstruktur wie oben anlegen und die Daten nach `src/data/bodies.ts`
+- [x] Biome und Vitest einrichten
+- [x] Ordnerstruktur anlegen und die Daten nach `src/data/bodies.ts`
       verschieben (Zahlen mit Einheit, mit Quelle)
-- [ ] Schnellkorrekturen am 2D-Stand: Zeitbasis über Delta-Zeit,
+- [x] Schnellkorrekturen am 2D-Stand: Zeitbasis über Delta-Zeit,
       Geschwindigkeit aus der Umlaufzeit berechnen, Hover per Ref,
       `devicePixelRatio`, Bahnen skalieren
-- [ ] Erste Tests: Umlaufzeiten stehen im richtigen Verhältnis, Formatierung
+- [x] Erste Tests: Umlaufzeiten stehen im richtigen Verhältnis, Formatierung
       der Zahlen
 
 **Fertig, wenn:** `build`, `typecheck`, `lint` und `test` grün sind und die App
 auf Handy und Retina-Display korrekt aussieht.
+
+**Ergebnis und Abweichungen**
+
+- Alle vier Prüfungen sind grün (25 Tests). Desktop (1440×900, 2×) und
+  Handy (390×844, 3×) wurden per Screenshot geprüft.
+- Weil die Umlaufzeiten jetzt echt sind, bewegen sich die äußeren Planeten
+  kaum. Der Regler reicht deshalb logarithmisch von 0,1× bis 100×, die Stufen
+  sind 0,5×, 1×, 10× und 100×. Bei 1× dauert ein Erdjahr etwa zehn Sekunden.
+- Mehr erledigt als geplant: Die Planetenliste ist auch auf dem Handy
+  sichtbar, Tastaturbedienung und ARIA sind ergänzt, und das Infofeld zeigt
+  zusätzlich Eigendrehung, Mitteltemperatur und Zahl der Monde. Diese Punkte
+  stehen in Phase 1 als erledigt.
+- Das Zeichnen liegt vorerst in `src/scene2d/`. Der Ordner wird in Phase 1
+  durch `src/scene/` ersetzt.
+- Das JS-Bundle ist durch React 19 von 154 auf 234 KB gewachsen (gzip 74 KB).
+- Offen für Phase 1: Auf dem Handy verdeckt das Infofeld die untere Hälfte des
+  Systems. In 3D löst das die Kamera, die zum ausgewählten Planeten fliegt.
 
 ### Phase 1 – 3D-Szene
 
@@ -193,9 +210,8 @@ Ziel: die gleiche App in 3D, aber deutlich schöner.
 - [ ] Bahnlinien, hervorgehoben bei Hover und Auswahl
 - [ ] Klick: Die Kamera fliegt weich zum Planeten und kreist um ihn. Escape
       bringt sie zurück in die Übersicht
-- [ ] Infofeld, Liste und Steuerung aus der 2D-Version übernehmen. Die Liste
-      ist auch mobil sichtbar (als Leiste unten), dazu Tastaturbedienung und
-      ARIA
+- [ ] Infofeld, Liste und Steuerung aus der 2D-Version übernehmen. Liste auf
+      dem Handy, Tastaturbedienung und ARIA gibt es seit Phase 0
 - [ ] Qualitätsstufen mit `PerformanceMonitor` (automatisch weniger Effekte auf
       schwachen Geräten)
 

@@ -2,21 +2,28 @@
 
 Interaktive Simulation unseres Sonnensystems im Browser, auf Deutsch.
 
-> **Stand:** 2D-Prototyp auf einer Canvas. Der Ausbau zu einer 3D-Simulation
-> mit echten Planetenpositionen ist in [PLAN.md](PLAN.md) beschrieben.
+> **Stand:** 2D-Version auf einer Canvas, aufgeräumt und mit echten Daten
+> (Phase 0). Der Ausbau zu einer 3D-Simulation mit echten Planetenpositionen
+> ist in [PLAN.md](PLAN.md) beschrieben.
 
 ## Funktionen
 
-- Sonne und acht Planeten kreisen animiert auf ihren Bahnen.
+- Sonne und acht Planeten kreisen animiert auf ihren Bahnen. Die
+  Umlaufzeiten stehen im echten Verhältnis zueinander: Bei 1× dauert ein
+  Erdjahr etwa zehn Sekunden, ein Neptunjahr knapp eine halbe Stunde.
 - Fährt die Maus über einen Planeten, werden er und seine Bahn hervorgehoben.
-- Ein Klick auf einen Planeten öffnet ein Infofeld mit Beschreibung,
-  Durchmesser, Entfernung zur Sonne und Umlaufzeit.
-- Unten gibt es Play/Pause, einen Geschwindigkeitsregler von 0,1× bis 5× und
-  die Stufen 0,5×, 1×, 2× und 5×.
-- Links steht eine Planetenliste zur Auswahl. Sie erscheint erst ab mittlerer
-  Bildschirmbreite.
+  Der ausgewählte Planet bleibt markiert.
+- Ein Klick auf einen Planeten oder ein Eintrag in der Planetenliste öffnet ein
+  Infofeld: Durchmesser, Entfernung zur Sonne, Umlaufzeit, Eigendrehung,
+  Mitteltemperatur und Zahl der Monde.
+- Unten gibt es Play/Pause, einen Geschwindigkeitsregler von 0,1× bis 100× und
+  die Stufen 0,5×, 1×, 10× und 100×.
+- Das System passt sich jeder Bildschirmgröße an und bleibt auf Retina-Displays
+  scharf. Auf dem Handy ist die Planetenliste eine waagerechte Leiste.
+- Die App ist per Tastatur bedienbar. Escape schließt das Infofeld.
 
-Abstände, Größen und Umlaufgeschwindigkeiten sind **nicht maßstabsgetreu**.
+Abstände und Größen sind **nicht maßstabsgetreu**. Die Startpositionen sind
+zufällig und entsprechen noch keinem echten Datum.
 
 ## Schnellstart
 
@@ -25,55 +32,56 @@ Voraussetzung: Node.js 20.19 oder neuer (22 LTS empfohlen).
 ```bash
 npm install
 npm run dev         # Entwicklungsserver auf http://localhost:3000
-npm run build       # Produktionsbuild nach dist/
-npm run typecheck   # TypeScript prüfen
-npx vite preview    # Produktionsbuild lokal ansehen
 ```
 
-Der Entwicklungsserver lauscht auf `0.0.0.0` und ist damit auch von anderen
-Geräten im lokalen Netz erreichbar, zum Beispiel zum Testen auf dem Handy. Ist
-Port 3000 belegt, bricht er ab, statt einen anderen Port zu wählen.
+| Befehl | Zweck |
+| --- | --- |
+| `npm run dev` | Entwicklungsserver. Er lauscht auf `0.0.0.0` und ist damit auch vom Handy im selben Netz erreichbar. Ist Port 3000 belegt, bricht er ab. |
+| `npm run build` | Produktionsbuild nach `dist/` |
+| `npm run preview` | Produktionsbuild lokal ansehen |
+| `npm test` | Tests einmal ausführen (`npm run test:watch` beobachtet Änderungen) |
+| `npm run typecheck` | TypeScript prüfen |
+| `npm run lint` | Lint und Formatierung prüfen |
+| `npm run format` | Lint- und Formatierungsfehler automatisch beheben |
+
+Vor einem Commit sollten `lint`, `typecheck` und `test` grün sein.
 
 ## Aufbau
 
-| Datei | Inhalt |
-| --- | --- |
-| [index.html](index.html) | HTML-Einstieg |
-| [src/main.tsx](src/main.tsx) | Bindet die App in die Seite ein |
-| [src/App.tsx](src/App.tsx) | Planetendaten, Zeichnen auf der Canvas, Bedienelemente |
-| [src/index.css](src/index.css) | Tailwind und einige globale Stile |
-| [vite.config.js](vite.config.js) | Vite mit React- und Tailwind-Plugin |
+```
+src/
+  data/bodies.ts      Planetendaten mit Quelle
+  sim/                Rechenkern ohne React: Simulationszeit, Bahnwinkel, Skalierung
+  scene2d/            Zeichnen auf der Canvas (wird in Phase 1 durch 3D ersetzt)
+  ui/                 Oberfläche: Steuerung, Infofeld, Planetenliste, Formatierung
+  App.tsx             Setzt alles zusammen
+  main.tsx            Einstieg
+public/favicon.svg
+```
+
+Zwei Regeln halten den Code übersichtlich:
+
+- **Eine Uhr für alles.** Die Simulation zählt vergangene Tage. Positionen
+  werden daraus berechnet und nicht Bild für Bild aufaddiert. So läuft sie auf
+  60-Hz- und 120-Hz-Displays gleich schnell.
+- **Pro Frame kein React-Rendern.** Die Animationsschleife startet einmal und
+  liest Zeit, Hover und Einstellungen aus Refs.
 
 ## Technik
 
-**Heute:** React 18, TypeScript 5, Vite 6, Tailwind CSS 4. Gezeichnet wird mit
-der Canvas-2D-API.
+React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Vitest und Biome. Gezeichnet
+wird mit der Canvas-2D-API.
 
-**Geplant:** Three.js über React Three Fiber für die 3D-Szene,
-`astronomy-engine` für echte Planetenpositionen, zustand für den App-Zustand,
-Vitest für Tests, Biome für Lint und Formatierung. Begründung und Alternativen
-stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
-
-## Bekannte Schwächen
-
-Alle werden in [Phase 0 des Plans](PLAN.md#phase-0--fundament) behoben.
-
-- Die Umlaufgeschwindigkeiten stehen nicht im richtigen Verhältnis zueinander,
-  vor allem bei den äußeren Planeten.
-- Die Animation hängt von der Bildwiederholrate ab und läuft auf 120-Hz-Displays
-  doppelt so schnell.
-- Die Bahnradien sind feste Pixelwerte. Auf kleinen Bildschirmen liegen Uranus
-  und Neptun außerhalb des Bildes.
-- Auf hochauflösenden Displays ist das Bild unscharf.
-- Auf dem Handy fehlt die Planetenliste. Per Tastatur ist die App nicht bedienbar.
-- `index.html` und `package.json` enthalten Reste der Generator-Vorlage,
-  `package.json` außerdem neun Pakete, die nicht benutzt werden.
+Für die nächsten Phasen sind Three.js über React Three Fiber,
+`astronomy-engine` und zustand vorgesehen. Begründung und Alternativen stehen
+in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
 
 ## Daten
 
-Die Planetendaten stehen fest im Code ([src/App.tsx](src/App.tsx)) und haben
-noch keine Quellenangabe. Mit dem Umbau ziehen sie mit Quelle in eine eigene
-Datei um.
+Die physikalischen Werte stammen aus dem
+[NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
+(metrische Tabelle, Stand 13.11.2026) und sind unverändert übernommen. Die
+Beschreibungstexte sind eigene Formulierungen.
 
 ## Lizenz
 
