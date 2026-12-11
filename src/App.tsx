@@ -11,6 +11,7 @@ import { sunInfo } from './data/sunInfo';
 import { findBody, type ScaleMode } from './scene/layout';
 import { SolarCanvas } from './scene/SolarCanvas';
 import { useSim } from './store';
+import { ComparePanel } from './ui/ComparePanel';
 import { Controls } from './ui/Controls';
 import { EventsPanel } from './ui/EventsPanel';
 import { GalaxyNote } from './ui/GalaxyNote';
@@ -51,6 +52,7 @@ export default function App() {
   const scaleMode = useSim((s) => s.scaleMode);
   const eventsOpen = useSim((s) => s.eventsOpen);
   const tourStop = useSim((s) => s.tourStop);
+  const comparison = useSim((s) => s.comparison);
   const { select, setScaleMode } = useSim.getState();
   const selected = selectedId ? (findBody(selectedId) ?? featureById.get(selectedId)) : undefined;
 
@@ -59,10 +61,11 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // Erst Tour oder Ereignisliste schließen, dann die Auswahl
+      // Erst Tour, Ereignisliste oder Vergleich schließen, dann die Auswahl
       const s = useSim.getState();
       if (s.tourStop !== null) s.endTour();
       else if (s.eventsOpen) s.setEventsOpen(false);
+      else if (s.comparison) s.setComparison(null);
       else s.select(null);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -137,11 +140,13 @@ export default function App() {
           <GalaxyNote className="order-5 md:hidden" />
         </div>
 
-        {/* Tour und Ereignisliste nehmen den Platz des Infofelds ein */}
+        {/* Tour, Ereignisliste und Vergleich nehmen den Platz des Infofelds ein */}
         {tourStop !== null ? (
           <TourPanel index={tourStop} />
         ) : eventsOpen ? (
           <EventsPanel />
+        ) : comparison ? (
+          <ComparePanel comparison={comparison} />
         ) : (
           selected && <InfoPanel body={selected} onClose={() => select(null)} />
         )}

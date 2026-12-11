@@ -13,6 +13,19 @@ export type Quality = 'high' | 'low';
 export type Stage = 'planeten' | 'oort' | 'sterne' | 'galaxis' | 'gruppe';
 
 /** Ein Lichtstrahl von der Sonne zu einem Körper; `speed` 1 ist echte Lichtgeschwindigkeit. */
+/** Angaben für „Wie alt wäre ich auf …?“; bleiben nur in diesem Browser. */
+export interface You {
+  /** Wie im Datumsfeld: „2001-03-15“. */
+  birthday: string | null;
+  weightKg: number | null;
+}
+
+/** Zwei Körper im Größenvergleich. */
+export interface Comparison {
+  a: string;
+  b: string;
+}
+
 export interface LightBeam {
   targetId: string;
   speed: number;
@@ -48,6 +61,9 @@ interface SimState {
   playingClip: string | null;
   /** Stufe, deren Übersicht ohne Auswahl gezeigt wird. */
   stage: Stage;
+  you: You;
+  /** Offener Größenvergleich; er nimmt den Platz des Infofelds ein. */
+  comparison: Comparison | null;
   togglePlaying: () => void;
   pause: () => void;
   setRate: (rate: number) => void;
@@ -74,6 +90,8 @@ interface SimState {
   setPlayingClip: (id: string | null) => void;
   /** Zur Übersicht einer Stufe; eine Auswahl und die Tour enden. */
   goToStage: (stage: Stage) => void;
+  setYou: (you: Partial<You>) => void;
+  setComparison: (comparison: Comparison | null) => void;
 }
 
 const STAR_IDS = new Set(namedStars.map((s) => s.id));
@@ -90,6 +108,33 @@ const SOUND_KEY = 'sonnensystem:ton';
 
 /** Zeitfaktor während der Tour höchstens, in Tagen pro Sekunde. */
 const TOUR_MAX_RATE = 1;
+
+const YOU_KEY = 'sonnensystem:du';
+
+const NO_YOU: You = { birthday: null, weightKg: null };
+
+function storedYou(): You {
+  if (typeof window === 'undefined') return NO_YOU;
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(YOU_KEY) ?? 'null');
+    if (typeof raw !== 'object' || raw === null) return NO_YOU;
+    const { birthday, weightKg } = raw as Record<string, unknown>;
+    return {
+      birthday: typeof birthday === 'string' ? birthday : null,
+      weightKg: typeof weightKg === 'number' && weightKg > 0 ? weightKg : null,
+    };
+  } catch {
+    return NO_YOU;
+  }
+}
+
+function storeYou(you: You) {
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(YOU_KEY, JSON.stringify(you));
+  } catch {
+    // Ohne Speicher gilt die Angabe nur bis zum Neuladen
+  }
+}
 
 function storedSound(): boolean {
   if (typeof window === 'undefined') return false;
@@ -118,6 +163,8 @@ export const useSim = create<SimState>()((set) => ({
   soundOn: storedSound(),
   playingClip: null,
   stage: 'planeten',
+  you: storedYou(),
+  comparison: null,
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   pause: () => set({ playing: false }),
   setRate: (rate) => set({ rate }),
@@ -129,6 +176,7 @@ export const useSim = create<SimState>()((set) => ({
   select: (selectedId) =>
     set((s) => ({
       selectedId,
+      comparison: s.comparison && selectedId === s.comparison.a ? s.comparison : null,
       tourStop: s.tourStop !== null && TOUR[s.tourStop]?.id === selectedId ? s.tourStop : null,
       stage: selectedId === null ? s.stage : stageOf(selectedId),
     })),
@@ -140,6 +188,7 @@ export const useSim = create<SimState>()((set) => ({
   setEventsOpen: (eventsOpen) =>
     set((s) => ({
       eventsOpen,
+      comparison: eventsOpen ? null : s.comparison,
       activeEvent: eventsOpen ? s.activeEvent : null,
       tourStop: eventsOpen ? null : s.tourStop,
     })),
@@ -164,7 +213,13 @@ export const useSim = create<SimState>()((set) => ({
       set({ tourStop: null, selectedId: null });
       return;
     }
-    set({ tourStop: index, selectedId: stop.id, eventsOpen: false, activeEvent: null });
+    set({
+      tourStop: index,
+      selectedId: stop.id,
+      eventsOpen: false,
+      activeEvent: null,
+      comparison: null,
+    });
   },
   endTour: () => set({ tourStop: null }),
   setTourAuto: (tourAuto) => set({ tourAuto }),
@@ -181,7 +236,20 @@ export const useSim = create<SimState>()((set) => ({
     }),
   setPlayingClip: (playingClip) => set({ playingClip }),
   goToStage: (stage) =>
-    set((s) => ({ stage, selectedId: null, tourStop: null, focusRequest: s.focusRequest + 1 })),
+    set((s) => ({
+      stage,
+      selectedId: null,
+      tourStop: null,
+      comparison: null,
+      focusRequest: s.focusRequest + 1,
+    })),
+  setYou: (partial) =>
+    set((s) => {
+      const you = { ...s.you, ...partial };
+      storeYou(you);
+      return { you };
+    }),
+  setComparison: (comparison) => set({ comparison }),
 }));
 
 /**

@@ -29,3 +29,32 @@ describe('Stufen des Zooms', () => {
     expect(s.focusRequest).toBe(before + 1);
   });
 });
+
+describe('Größenvergleich und eigene Angaben', () => {
+  beforeEach(() =>
+    useSim.setState({ selectedId: 'saturn', comparison: null, eventsOpen: false, tourStop: null }),
+  );
+
+  it('der Vergleich endet mit einer anderen Auswahl, der Ereignisliste oder der Tour', () => {
+    const { setComparison, select, setEventsOpen, setTourStop } = useSim.getState();
+    setComparison({ a: 'saturn', b: 'earth' });
+    select('saturn');
+    expect(useSim.getState().comparison).toEqual({ a: 'saturn', b: 'earth' });
+    select('mars');
+    expect(useSim.getState().comparison).toBeNull();
+    setComparison({ a: 'mars', b: 'earth' });
+    setEventsOpen(true);
+    expect(useSim.getState().comparison).toBeNull();
+    setEventsOpen(false);
+    setComparison({ a: 'mars', b: 'earth' });
+    setTourStop(0);
+    expect(useSim.getState().comparison).toBeNull();
+  });
+
+  it('Geburtstag und Gewicht lassen sich einzeln setzen', () => {
+    const { setYou } = useSim.getState();
+    setYou({ birthday: '2001-03-15', weightKg: null });
+    setYou({ weightKg: 70 });
+    expect(useSim.getState().you).toEqual({ birthday: '2001-03-15', weightKg: 70 });
+  });
+});

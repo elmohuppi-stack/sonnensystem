@@ -59,24 +59,28 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
+/** Ringscheibe, deren UV-Koordinate u von innen (0) nach außen (1) läuft. */
+export function stripRingGeometry(inner: number, outer: number): RingGeometry {
+  const g = new RingGeometry(inner, outer, 128, 1);
+  // Standard-UVs der RingGeometry sind kartesisch; der Streifen braucht den Abstand zur Mitte.
+  const position = g.attributes.position;
+  const uv = g.attributes.uv;
+  const v = new Vector3();
+  if (position && uv) {
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i);
+      uv.setXY(i, (v.length() - inner) / (outer - inner), 0.5);
+    }
+  }
+  return g;
+}
+
 /** Ring in der Äquatorebene. Die Textur ist ein Streifen von innen nach außen. */
 export function Ring({ ring, planetRadius, body, ringShadow }: RingProps) {
-  const geometry = useMemo(() => {
-    const inner = planetRadius * ring.innerRadius;
-    const outer = planetRadius * ring.outerRadius;
-    const g = new RingGeometry(inner, outer, 128, 1);
-    // Standard-UVs der RingGeometry sind kartesisch; der Streifen braucht den Abstand zur Mitte.
-    const position = g.attributes.position;
-    const uv = g.attributes.uv;
-    const v = new Vector3();
-    if (position && uv) {
-      for (let i = 0; i < position.count; i++) {
-        v.fromBufferAttribute(position, i);
-        uv.setXY(i, (v.length() - inner) / (outer - inner), 0.5);
-      }
-    }
-    return g;
-  }, [planetRadius, ring.innerRadius, ring.outerRadius]);
+  const geometry = useMemo(
+    () => stripRingGeometry(planetRadius * ring.innerRadius, planetRadius * ring.outerRadius),
+    [planetRadius, ring.innerRadius, ring.outerRadius],
+  );
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 

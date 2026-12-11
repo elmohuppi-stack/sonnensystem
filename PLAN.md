@@ -899,12 +899,48 @@ Markierung.
 
 ### Phase 6 – Spielen und Lernen
 
-- [ ] **Wie alt wäre ich auf …?** und **Wie viel wiege ich auf …?**
-- [ ] **Vergleich:** zwei Körper nebeneinander in echter Größe
+#### Phase 6a – Ich und die anderen Welten ✅ umgesetzt am 10.12.2026
+
+- [x] **Wie alt wäre ich auf …?** und **Wie viel wiege ich auf …?**
+- [x] **Vergleich:** zwei Körper nebeneinander in echter Größe
+
+**Ergebnis und Abweichungen**
+
+- **Du auf …** (`src/ui/YouSection.tsx`, Rechnung in `src/sim/you.ts`): Im
+  Infofeld steht ein Abschnitt „Du auf dem Mars“. Nach Geburtstag und Gewicht
+  zeigt er das Alter in Jahren des Körpers, den nächsten Geburtstag dort und
+  was eine Waage anzeigen würde. Die Angaben bleiben im `localStorage` dieses
+  Browsers. Auf der Erde zählt das Kalenderjahr, sonst der siderische Umlauf.
+  Kometen bekommen kein Alter, Halleys Umlauf schwankt um Jahre.
+- **Schwere:** Die Werte für Planeten, Pluto und Mond stehen unverändert aus dem
+  NASA Planetary Fact Sheet in den Daten, die der Sonne (274 m/s²) aus dem Sun
+  Fact Sheet. Die Waage rechnet mit 9,8 m/s² für die Erde, damit sie dort genau
+  das eigene Gewicht zeigt. Bei den Gasplaneten gilt der Wert in der Höhe mit
+  1 bar, darauf weist ein Satz hin. Ceres, Vesta und die übrigen Zwergplaneten
+  bekommen nur das Alter; ihre Schwere steht nicht im Fact Sheet.
+- **Größenvergleich** (`src/ui/ComparePanel.tsx`, `src/ui/compare.ts`,
+  `src/scene/CompareView.tsx`): „Größe vergleichen“ im Infofeld öffnet ihn an
+  dessen Stelle. Zwei Auswahlfelder mit Sonne, Planeten, Kleinkörpern und
+  Monden, eine eigene kleine Szene mit orthografischer Kamera (eine Einheit pro
+  Pixel), beide Körper unten bündig im selben Maßstab, Saturn mit Ring. Was
+  kleiner als drei Pixel wird, markiert ein gestrichelter Kreis. Darunter ein
+  Satz („Die Sonne ist 109-mal so breit wie die Erde. Die Erde passt rund
+  1,3 Millionen Mal hinein.“) und eine Tabelle mit Durchmesser, Schwerkraft,
+  Eigendrehung und Umlauf. Die Szene wird erst geladen, wenn jemand vergleicht.
+  Esc, eine andere Auswahl, die Ereignisliste und die Tour schließen ihn.
+
+#### Phase 6b – Quiz
+
 - [ ] **Quiz:** Die Frage erscheint, die Antwort ist ein Klick auf den
       richtigen Körper
+
+#### Phase 6c – Gravitations-Sandkasten
+
 - [ ] **Gravitations-Sandkasten:** Körper mit Masse und Startgeschwindigkeit
       hineinwerfen, Integrator im Worker, Bahnspuren
+
+#### Phase 6d – Missionsspiel
+
 - [ ] **Missionsspiel:** Sonde zum Mars, Startfenster und Treibstoff, Hohmann-
       Transfer zum Sehen, Bahn mit `GravitySimulator` berechnet
 

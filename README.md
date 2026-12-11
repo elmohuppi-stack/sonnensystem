@@ -12,9 +12,10 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
 > eine Liste kommender Himmelsereignisse (Phase 4b), eine geführte Tour von der
 > Sonne bis Pluto und echte Klänge von Raumsonden (Phase 4c), die
 > Nachbarsterne bis 50 Lichtjahre (Phase 5a), ein Modell der Milchstraße
-> nach Messungen (Phase 5b) und die Lokale Gruppe mit Andromeda und 94
-> weiteren Galaxien (Phase 5c). Wie es weitergeht, steht in
-> [PLAN.md](PLAN.md).
+> nach Messungen (Phase 5b), die Lokale Gruppe mit Andromeda und 94
+> weiteren Galaxien (Phase 5c), dazu „Du auf …“ mit dem eigenen Alter und
+> Gewicht auf anderen Welten und ein Größenvergleich zweier Körper (Phase 6a).
+> Wie es weitergeht, steht in [PLAN.md](PLAN.md).
 
 ## Funktionen
 
@@ -73,6 +74,13 @@ Interaktive 3D-Simulation unseres Sonnensystems im Browser, auf Deutsch.
   gemessenen Ort, darunter Andromeda, die Dreiecksgalaxie, die Magellanschen
   Wolken und viele Zwerggalaxien. Elf bekannte haben ein Infofeld; ein Klick
   zeigt sie so, wie wir sie von hier aus sehen.
+- **Du auf …:** Mit Geburtstag und Gewicht zeigt das Infofeld, wie viele
+  Mars- oder Jupiterjahre man alt ist, wann der nächste Geburtstag dort ist und
+  was die Waage auf Planeten, Pluto, Mond und Sonne anzeigt. Die Angaben
+  bleiben nur im Browser.
+- **Größenvergleich:** zwei beliebige Körper, von der Sonne bis Halley,
+  maßstabsgetreu nebeneinander, mit einem Satz wie „Die Erde passt rund
+  1.400-mal hinein“ und den wichtigsten Werten im Vergleich.
 - **Tour:** zehn Stationen von der Sonne bis Pluto, je mit einer kurzen Tafel.
   Die Kamera fliegt hin und kreist langsam; die Tour läuft von selbst weiter
   oder auf Knopfdruck.
@@ -193,6 +201,7 @@ src/
     localGroup.ts       Form und Punktwolke der Galaxien der Lokalen Gruppe
     events.ts           Finsternisse, Transits, Konjunktionen, Planetenparaden
     light.ts            Lichtlaufzeit von der Sonne
+    you.ts              Alter, nächster Geburtstag und Gewicht auf anderen Welten
     fixtures/           Referenzwerte von JPL Horizons für die Tests
   scene/              3D-Szene (React Three Fiber)
     layout.ts           Maßstäbe: wo steht was, wie groß ist es
@@ -217,6 +226,7 @@ src/
     MilkyWay.tsx        Milchstraße als Punktwolke mit Namen der Arme
     LocalGroup.tsx      Galaxien der Lokalen Gruppe mit ihren Namen
     glowPoints.ts       Shader für Lichtflecken und Sterne, für beide Galaxienansichten
+    CompareView.tsx     Eigene kleine Szene für den Größenvergleich
     labelLayout.ts      Namen entflechten und auf den Bildschirm projizieren
     outerLayout.ts      Kamerarahmen für Heliosphäre, Wolke, Sonden, Sterne, Galaxien
     …                   Planeten, Monde, Ring, Bahnen, Kamera, Effekte
@@ -226,6 +236,8 @@ src/
     eventText.ts        Titel und Beschreibung der Ereignisse
     LightRow.tsx        Lichtlaufzeit im Infofeld, startet den Lichtstrahl
     TourPanel.tsx       Tafel der Tour mit Weiter, Zurück und Restzeit
+    YouSection.tsx      „Du auf …“ im Infofeld: Alter und Gewicht
+    ComparePanel.tsx    Größenvergleich; Auswahl, Satz und Anordnung in compare.ts
     StageSwitch.tsx     Sprung zu Planeten, Oortscher Wolke, Nachbarsternen, Milchstraße, Lokaler Gruppe
     GalaxyNote.tsx      Hinweis „Modell nach Messungen, kein Foto“
     ScaleBar.tsx        Maßstabsleiste; die Länge rechnet scaleBarLength.ts
@@ -273,7 +285,9 @@ Alternativen stehen in [PLAN.md, Abschnitt 2](PLAN.md#2-technikentscheidung).
 
 - Die physikalischen Werte stammen aus dem
   [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
-  (metrische Tabelle, Stand 13.11.2026) und sind unverändert übernommen. Die
+  (metrische Tabelle, Stand 13.11.2026) und sind unverändert übernommen, auch
+  die Schwerebeschleunigung für „Du auf …“; die der Sonne stammt aus dem
+  [NASA Sun Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html). Die
   Beschreibungstexte sind eigene Formulierungen.
 - Positionen und Ausrichtungen berechnet
   [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT). Geprüft

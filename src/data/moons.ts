@@ -76,6 +76,8 @@ export interface Moon {
   semiMajorAxisKm: number;
   /** Siderische Umlaufzeit in Tagen. */
   orbitalPeriodDays: number;
+  /** Schwerebeschleunigung an der Oberfläche in m/s². Nur der Erdmond, laut NASA Planetary Fact Sheet. */
+  surfaceGravity?: number;
   /** Bahnexzentrizität: 0 ist ein Kreis. */
   eccentricity: number;
   /** Rückläufig: entgegen der Drehrichtung des Planeten. */
@@ -100,6 +102,7 @@ export const moons: readonly Moon[] = [
     diameterKm: 3474.8,
     semiMajorAxisKm: 384_400,
     orbitalPeriodDays: 27.322,
+    surfaceGravity: 1.6,
     eccentricity: 0.0554,
     discovery: null,
     description:

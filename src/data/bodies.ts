@@ -89,6 +89,11 @@ export interface HelioBody {
   distanceFromSunMioKm: number;
   /** Siderische Umlaufzeit in Tagen. */
   orbitalPeriodDays: number;
+  /**
+   * Schwerebeschleunigung an der Oberfläche in m/s², bei Gasplaneten in der Höhe, in der
+   * der Druck 1 bar beträgt. Nur für Körper aus dem NASA Planetary Fact Sheet.
+   */
+  surfaceGravity?: number;
   /** Siderische Rotationsperiode in Stunden. Negativ heißt rückläufig. */
   rotationPeriodHours: number;
   /** Neigung der Rotationsachse gegen die Bahnebene in Grad. */
@@ -120,6 +125,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 4879,
     distanceFromSunMioKm: 57.9,
     orbitalPeriodDays: 88.0,
+    surfaceGravity: 3.7,
     rotationPeriodHours: 1407.6,
     axialTiltDeg: 0.034,
     meanTemperatureC: 167,
@@ -136,6 +142,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 12104,
     distanceFromSunMioKm: 108.2,
     orbitalPeriodDays: 224.7,
+    surfaceGravity: 8.9,
     rotationPeriodHours: -5832.5,
     axialTiltDeg: 177.4,
     meanTemperatureC: 464,
@@ -152,6 +159,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 12756,
     distanceFromSunMioKm: 149.6,
     orbitalPeriodDays: 365.2,
+    surfaceGravity: 9.8,
     rotationPeriodHours: 23.9,
     axialTiltDeg: 23.4,
     meanTemperatureC: 15,
@@ -167,6 +175,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 6792,
     distanceFromSunMioKm: 228.0,
     orbitalPeriodDays: 687.0,
+    surfaceGravity: 3.7,
     rotationPeriodHours: 24.6,
     axialTiltDeg: 25.2,
     meanTemperatureC: -65,
@@ -183,6 +192,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 142984,
     distanceFromSunMioKm: 778.5,
     orbitalPeriodDays: 4331,
+    surfaceGravity: 23.1,
     rotationPeriodHours: 9.9,
     axialTiltDeg: 3.1,
     meanTemperatureC: -110,
@@ -199,6 +209,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 120536,
     distanceFromSunMioKm: 1432.0,
     orbitalPeriodDays: 10747,
+    surfaceGravity: 9.0,
     rotationPeriodHours: 10.7,
     axialTiltDeg: 26.7,
     meanTemperatureC: -140,
@@ -221,6 +232,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 51118,
     distanceFromSunMioKm: 2867.0,
     orbitalPeriodDays: 30589,
+    surfaceGravity: 8.7,
     rotationPeriodHours: -17.2,
     axialTiltDeg: 97.8,
     meanTemperatureC: -195,
@@ -236,6 +248,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 49528,
     distanceFromSunMioKm: 4515.0,
     orbitalPeriodDays: 59800,
+    surfaceGravity: 11.0,
     rotationPeriodHours: 16.1,
     axialTiltDeg: 28.3,
     meanTemperatureC: -200,
@@ -251,6 +264,7 @@ export const planets: readonly Planet[] = [
     diameterKm: 2376,
     distanceFromSunMioKm: 5906.4,
     orbitalPeriodDays: 90560,
+    surfaceGravity: 0.6,
     rotationPeriodHours: -153.3,
     axialTiltDeg: 119.5,
     meanTemperatureC: -225,
@@ -273,6 +287,8 @@ export const sun = {
   radiusKm: 695_700,
   /** Siderische Rotation am Äquator, 25,38 Tage. */
   rotationPeriodHours: 609.12,
+  /** Schwerebeschleunigung am Äquator in m/s² laut NASA Sun Fact Sheet. */
+  surfaceGravity: 274.0,
   display: { radius: 25, texture: '2k_sun.jpg' },
 } as const;
 

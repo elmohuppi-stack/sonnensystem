@@ -6,6 +6,7 @@ import {
   FACT_SHEET,
   type HelioBody,
   planets,
+  sun,
   TEXTURE_CREDIT,
 } from '../data/bodies';
 import { MOON_DATA_SOURCE, type Moon } from '../data/moons';
@@ -16,6 +17,7 @@ import { DAYS_PER_YEAR, msFromUt } from '../sim/clock';
 import { probeState } from '../sim/probe';
 import { jumpTo, simTime, useSim } from '../store';
 import { lightenColor } from './color';
+import { comparableById, defaultPartner } from './compare';
 import {
   formatAu,
   formatDate,
@@ -27,6 +29,7 @@ import {
   formatTemperature,
 } from './format';
 import { LightRow } from './LightRow';
+import { YouSection } from './YouSection';
 
 interface InfoPanelProps {
   body: HelioBody | Moon | Feature;
@@ -111,6 +114,8 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
         <PlanetFacts planet={body} />
       )}
 
+      {comparableById.has(body.id) && <CompareButton id={body.id} />}
+      <YouSection key={body.id} id={body.id} name={body.name} {...youInput(body)} />
       <SoundRow id={body.id} />
 
       <p className="mt-3 text-[11px] text-gray-500 sm:mt-4">
@@ -129,6 +134,36 @@ export function InfoPanel({ body, onClose }: InfoPanelProps) {
         )}
       </p>
     </aside>
+  );
+}
+
+/**
+ * Was „Du auf …“ braucht: Umlaufzeit um die Sonne für das Alter, Schwere für das
+ * Gewicht. Kometen bleiben außen vor, Halleys Umlauf schwankt um Jahre.
+ */
+function youInput(body: HelioBody | Moon | Feature): { periodDays?: number; gravity?: number } {
+  if (isFeature(body)) return body.id === 'sun' ? { gravity: sun.surfaceGravity } : {};
+  if (body.kind === 'moon') return { gravity: body.surfaceGravity };
+  if (body.kind === 'comet') return {};
+  return { periodDays: body.orbitalPeriodDays, gravity: body.surfaceGravity };
+}
+
+function CompareButton({ id }: { id: string }) {
+  const setComparison = useSim((s) => s.setComparison);
+  return (
+    <button
+      type="button"
+      onClick={() => setComparison({ a: id, b: defaultPartner(id) })}
+      className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-blue-400 sm:mt-3 sm:px-3 sm:py-2 sm:text-sm"
+    >
+      <span>
+        <span aria-hidden="true" className="mr-2 hidden sm:inline">
+          ⚖️
+        </span>
+        Größe vergleichen
+      </span>
+      <span aria-hidden="true">→</span>
+    </button>
   );
 }
 
