@@ -16,7 +16,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "to-games": "bash scripts/to-games.sh"
+    "to-science": "bash scripts/to-science.sh"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

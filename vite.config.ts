@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  // Relative Pfade, damit der Build auch in der Spielesammlung unter games/sonnensystem/ läuft
+  // Relative Pfade, damit der Build auch in Science & Fun unter apps/sonnensystem/ läuft
   base: './',
   plugins: [react(), tailwindcss()],
   server: {

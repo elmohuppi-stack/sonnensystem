@@ -142,27 +142,29 @@ npm run dev         # Entwicklungsserver auf http://localhost:3000
 | `npm run typecheck` | TypeScript prüfen |
 | `npm run lint` | Lint und Formatierung prüfen |
 | `npm run format` | Lint- und Formatierungsfehler automatisch beheben |
-| `npm run to-games` | Prüfen, bauen und in die Spielesammlung kopieren (siehe unten) |
+| `npm run to-science` | Prüfen, bauen und nach Science & Fun kopieren (siehe unten) |
 
 Vor einem Commit sollten `lint`, `typecheck` und `test` grün sein.
 
-## In der Spielesammlung
+## In Science & Fun
 
-Ausgeliefert wird das Sonnensystem in der Spielesammlung unter
-[games.elmarhepp.de/games/sonnensystem/](https://games.elmarhepp.de/games/sonnensystem/),
-genau wie Frontier. Dort liegt nur der fertige Build mit relativen Pfaden. Die
-Links „← Alle Spiele“, Impressum und Datenschutz im Kopf zeigen deshalb auf die
-Sammlung.
+Ausgeliefert wird das Sonnensystem auf Science & Fun unter
+[science.elmarhepp.de/apps/sonnensystem/](https://science.elmarhepp.de/apps/sonnensystem/).
+Die Übersicht dort zeigt es als eigene Kachel. Dort liegt nur der fertige Build
+mit relativen Pfaden. Die Links „← Alle Spiele“, Impressum und Datenschutz im
+Kopf zeigen deshalb auf die Übersicht von Science & Fun. Bis Dezember 2026 lag
+es in der Spielesammlung; alte Links auf `games.elmarhepp.de/games/sonnensystem/`
+werden dorthin weitergeleitet.
 
 ```bash
-npm run to-games   # Lint, Typen, Tests, Build, dann ../games/games/sonnensystem/ komplett ersetzen
-cd ../games
-git add games/sonnensystem && git commit -m "Sonnensystem: … (sonnensystem <commit>)"
+npm run to-science   # Lint, Typen, Tests, Build, dann ../science-and-fun/apps/sonnensystem/ komplett ersetzen
+cd ../science-and-fun
+git add apps/sonnensystem && git commit -m "Sonnensystem: … (sonnensystem <commit>)"
 git push && ./deploy.sh main elmarhepp
 ```
 
-Das Repo `games` muss dazu neben diesem liegen. Im Commit dort den Commit von
-hier nennen.
+Das Repo `science-and-fun` muss dazu neben diesem liegen. Im Commit dort den
+Commit von hier nennen.
 
 ## Aufbau
 
@@ -247,7 +249,7 @@ public/textures/      Texturen (2K, Monde, Ceres und Vesta 1K)
 public/audio/         Aufnahmen von Raumsonden (University of Iowa)
 public/data/          Bahnen der Gürtelkörper (small-bodies.bin, 15 Byte je Körper)
 scripts/
-  to-games.sh                 Build in die Spielesammlung kopieren
+  to-science.sh               Build nach Science & Fun kopieren
   fetch-moon-vectors.py       Referenzwerte der Monde von JPL Horizons holen
   fit-moons.py                Kreisbahnen der Monde an JPL Horizons anpassen
   fit-moon-ellipses.py        Ellipsen der Monde aus Phase 3d an Horizons anpassen

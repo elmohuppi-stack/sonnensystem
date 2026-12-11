@@ -1,12 +1,12 @@
 #!/bin/bash
-# Prüft und baut das Sonnensystem und legt das Ergebnis in die Spielesammlung
-# (../games/games/sonnensystem). Die Spielesammlung hat keinen Build-Schritt:
+# Prüft und baut das Sonnensystem und legt das Ergebnis in Science & Fun
+# (../science-and-fun/apps/sonnensystem). Science & Fun hat keinen Build-Schritt:
 # Ausgeliefert wird dort genau diese Kopie.
-# Danach in ../games committen (in der Nachricht den Commit von hier nennen) und dort deployen.
+# Danach in ../science-and-fun committen (in der Nachricht den Commit von hier nennen) und dort deployen.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-TARGET="../games/games/sonnensystem"
-test -d ../games/games || { echo "❌ ../games/games fehlt – Abbruch." >&2; exit 1; }
+TARGET="../science-and-fun/apps/sonnensystem"
+test -d ../science-and-fun/apps || { echo "❌ ../science-and-fun/apps fehlt – Abbruch." >&2; exit 1; }
 if [ -n "$(git status --porcelain)" ]; then
   echo "⚠️  Ungespeicherte Änderungen: Der Build entspricht nicht genau $(git rev-parse --short HEAD)." >&2
 fi
