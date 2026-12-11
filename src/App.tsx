@@ -75,13 +75,13 @@ export default function App() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#0a0a1a] text-white">
       <header className="relative z-10 bg-linear-to-b from-[#0f0f2e] to-transparent px-4 py-3 text-center md:py-4">
-        {/* Pflichtlinks der Spielesammlung (games.elmarhepp.de), Pfade relativ zu games/sonnensystem/ */}
+        {/* Pflichtlinks von Science & Fun (science.elmarhepp.de), Pfade relativ zu apps/sonnensystem/ */}
         <nav
-          aria-label="Spielesammlung"
+          aria-label="Science & Fun"
           className="mb-1 flex justify-between text-[11px] text-gray-500 md:absolute md:inset-x-4 md:top-2 md:mb-0"
         >
           <a href={SAMMLUNG.uebersicht} className="hover:text-gray-300">
-            ← Alle Spiele
+            ← Science & Fun
           </a>
           <span>
             <a href={SAMMLUNG.impressum} className="hover:text-gray-300">
